@@ -826,6 +826,7 @@ main{max-width:1160px}
   document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-sheet]'); if (t) { e.preventDefault(); openSheet(t.getAttribute('data-sheet')); } });
   var st = document.getElementById('struggles'); if (st) struggles(st);
   pageProgress();
+  document.querySelectorAll('a[href="rehab/"]').forEach(function(l){ l.href = baseDir() + 'rehab/'; });
 
   function show(text){
     setAdmin(true);
