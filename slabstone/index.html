@@ -733,6 +733,7 @@ function pgCutJob(){
  return `<button class="btn sm" data-act="nav" data-p="cut">← Queue</button>${returnBanner(j)}
  <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">${j.sketch.pieces.length} pieces to cut</p></div><button class="btn ok" data-act="finishCut" ${all?'':'disabled'}>✔ Job finished</button></div>
  ${j.prog.instr?`<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>Programmer says:</b> ${esc(j.prog.instr)}</div>`:''}
+ ${slabLayoutRO(j)}
  ${cutDiagrams(j)}
  ${j.slabs.map(id=>{const s=slabOf(id),c=cs(j,id),why=canFinishSlab(c),mine=j.prog.slabNotes[id];if(!s)return'';
   return `<div class="card" ${c.done?'style="opacity:.7"':''}><div class="row sb"><h2>${esc(s.id)} · ${esc(s.mat)} <span class="muted small">${s.w}×${s.h} · <b>${esc(s.th||'?')}</b> ${s.loc?'· '+esc(s.loc):''}</span></h2>${c.done?'<span class="badge b-ok">Done</span>':''}</div>
@@ -1718,6 +1719,10 @@ applyCols();
 function remCuts(j,c){j.cut.lines=j.cut.lines||[];const ps=(c.sketch&&c.sketch.pieces)||[];if(!ps.length)return '';
  return `<div style="margin-top:10px"><label class="f">Cuts on the remainder (optional)</label><p class="small muted" style="margin:2px 0 6px">Drag across a piece to draw a cut line, then write what to cut (e.g. “cut 24&quot; off this end”).</p>${ps.map(p=>{const ls=j.cut.lines.map((l,i)=>[l,i]).filter(([l])=>l.pid===p.id);return `<div class="card" style="margin:6px 0;padding:10px"><div class="small"><b>${esc(p.name||'Piece')}</b> · ${dimsOf(p)}</div>${cutSvg(j,p)}${ls.map(([l,i])=>`<div class="row" style="margin-top:6px"><span style="color:#dc2626">━</span><input data-f="j.cut.lines.${i}.txt" value="${esc(l.txt||'')}" placeholder="Write the cut" style="flex:1"><button class="btn sm danger" data-act="rmCutLine" data-i="${i}">✕</button></div>`).join('')}</div>`}).join('')}</div>`}
 {const _pv=A.pieceView;A.pieceView=d=>{const j=getJob(U.id);if(j&&!pieceList(j.sketch).some(p=>p.id===d.pid))return;return _pv(d)}}
+/* ====== table operator: the slab with just the pieces laid out on it ====== */
+function slabLayoutRO(j){layInit(j);const slabs=j.slabs.map(slabOf).filter(Boolean);if(!slabs.length)return '';const L=labelsFor(j);
+ return `<div class="card"><h2>Slab layout</h2><p class="small muted">Just the slab and where each piece is cut from it. Numbers match the labels.</p>${slabs.map(sl=>{const on=L.filter(x=>j.lay[x.p.id]&&j.lay[x.p.id].slab===sl.id);
+  return `<div style="margin:10px 0"><div class="row sb"><b>${esc(sl.id)} · ${esc(sl.mat)}</b><span class="small muted">${sl.w}×${sl.h} · ${esc(sl.th||'')} ${sl.loc?'· '+esc(sl.loc):''}</span></div><div style="max-width:780px">${laySvg(j,sl,null,false)}</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${on.map(({p,k,n})=>`<span class="badge b-ok" style="font-size:12px"><b>${k}/${n}</b> ${esc(p.name)} · ${dimsOf(p)}${j.lay[p.id].r?' ↻':''}</span>`).join('')||'<span class="small muted">No pieces placed on this slab yet — ask the programmer.</span>'}</div></div>`}).join('')}</div>`}
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
