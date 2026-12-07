@@ -705,7 +705,7 @@ function pgProgJob(){
  return `<button class="btn sm" data-act="nav" data-p="prog">← Queue</button>${returnBanner(j)}
  <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length&&matchOk(j)?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
  ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?`Every slab must be ordered, arrived and scanned in${r.ss.some(s=>s.matchReq&&!s.matched)?' — and MATCH-scanned by receiving':''}.`:'No slab is assigned to this job.'}</div>`}
- ${matchCard(j)}${(j.mfiles||[]).length?progFilesCard(j):''}${lblCard(j)}<div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
+ ${matchCard(j)}${(j.mfiles||[]).length?progFilesCard(j):''}${layCard(j)}${lblCard(j)}<div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
   ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · <b>${esc(s.th||'?')}</b> ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
  <div class="card"><div class="row sb"><h2>Drawing — edit to match how it will be cut</h2><span class="muted small"><b data-live="pcount"></b> pieces</span></div><p class="small muted">Select a rectangle and use “Split into pieces” to cut it into several slabs-worth of parts. Labels renumber automatically.</p><div data-sketch="jp"></div></div>
  <div class="card"><h2>Pieces & labels</h2><div data-live="pieces"></div></div>
@@ -1362,14 +1362,14 @@ function cutSvg(j,p){const b=bbox(p.pts),pad=Math.max(b.w,b.h)*.12+4,W=b.w+pad*2
  const dims=p.pts.map((a,i)=>{const c=p.pts[(i+1)%p.pts.length],L=dist(a,c);if(L<.5)return'';const mx=(a[0]+c[0])/2,my=(a[1]+c[1])/2,dx=c[0]-a[0],dy=c[1]-a[1],n=Math.hypot(dx,dy)||1;return `<text x="${mx+(-dy/n)*fs*1.1*-1}" y="${my+(dx/n)*fs*1.1*-1+fs*.35}" font-size="${fs}" text-anchor="middle" fill="#111" font-weight="700" stroke="#fff" stroke-width="${fs*.25}" paint-order="stroke">${fmt(L)}"</text>`}).join('');
  return `<svg class="cutsvg" data-cutsvg="${p.id}" viewBox="${b.x-pad} ${b.y-pad} ${W} ${H}" style="width:100%;max-width:560px;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair"><polygon points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="#f1f5f9" stroke="#111" stroke-width="${fs*.12}"/>${dims}${lines.map((l,i)=>`<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="#dc2626" stroke-width="${fs*.2}" stroke-dasharray="${fs*.5} ${fs*.3}"/><text x="${(l.a[0]+l.b[0])/2}" y="${(l.a[1]+l.b[1])/2-fs*.4}" font-size="${fs}" fill="#dc2626" font-weight="700" text-anchor="middle" stroke="#fff" stroke-width="${fs*.25}" paint-order="stroke">${esc(l.txt||'cut')}</text>`).join('')}</svg>`}
 function cutDiagrams(j){const L=labelsFor(j);j.cut.lines=j.cut.lines||[];
- return `<div class="card"><h2>Pieces to cut</h2><p class="small muted">Each piece shows its size. Drag across a piece to add a cut line, then write what to cut (e.g. “cut 2" over here”).</p>${L.map(({p,k,n})=>{const ls=j.cut.lines.map((l,i)=>[l,i]).filter(([l])=>l.pid===p.id);
- return `<div class="card" style="margin:10px 0"><div class="row sb"><h3 style="margin:0">${k}/${n} · ${esc(p.name)} · ${dimsOf(p)} · ${esc(thk(p,j))} thick</h3></div>${cutSvg(j,p)}${ls.map(([l,i])=>`<div class="row" style="margin-top:6px"><span style="color:#dc2626">━</span><input data-f="j.cut.lines.${i}.txt" value="${esc(l.txt||'')}" placeholder="Write the cut, e.g. cut 2&quot; over here" style="flex:1"><button class="btn sm danger" data-act="rmCutLine" data-i="${i}">✕</button></div>`).join('')}</div>`}).join('')||'<p class="muted">No pieces.</p>'}</div>`}
+ return `<div class="card"><h2>Pieces to cut</h2><p class="small muted">Each piece shows its size. Click a piece to see where it comes from on the slab. Drag across it to add a cut line, then write what to cut (e.g. “cut 2" over here”).</p>${L.map(({p,k,n})=>{const ls=j.cut.lines.map((l,i)=>[l,i]).filter(([l])=>l.pid===p.id);
+ return `<div class="card" style="margin:10px 0"><div class="row sb"><h3 style="margin:0">${k}/${n} · ${esc(p.name)} · ${dimsOf(p)} · ${esc(thk(p,j))} thick</h3><button class="btn sm" data-act="pieceView" data-pid="${p.id}">📍 Where on the slab</button></div>${cutSvg(j,p)}${ls.map(([l,i])=>`<div class="row" style="margin-top:6px"><span style="color:#dc2626">━</span><input data-f="j.cut.lines.${i}.txt" value="${esc(l.txt||'')}" placeholder="Write the cut, e.g. cut 2&quot; over here" style="flex:1"><button class="btn sm danger" data-act="rmCutLine" data-i="${i}">✕</button></div>`).join('')}</div>`}).join('')||'<p class="muted">No pieces.</p>'}</div>`}
 A.rmCutLine=d=>{getJob(U.id).cut.lines.splice(+d.i,1);save();render()};
 (function(){let dr=null;const q=0.25,sn=v=>Math.round(v/q)*q;
  const P=(svg,e)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(svg.getScreenCTM().inverse());return[sn(r.x),sn(r.y)]};
  document.addEventListener('pointerdown',e=>{const s=e.target.closest&&e.target.closest('svg[data-cutsvg]');if(!s)return;dr={s,a:P(s,e)};s.setPointerCapture&&s.setPointerCapture(e.pointerId);e.preventDefault()});
  document.addEventListener('pointermove',e=>{if(!dr)return;let b=P(dr.s,e),a=dr.a;if(Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]))b[1]=a[1];else b[0]=a[0];dr.b=b;let l=dr.s.querySelector('.tmp');if(!l){l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','tmp');l.setAttribute('stroke','#dc2626');l.setAttribute('stroke-width','1');dr.s.appendChild(l)}l.setAttribute('x1',a[0]);l.setAttribute('y1',a[1]);l.setAttribute('x2',b[0]);l.setAttribute('y2',b[1])});
- document.addEventListener('pointerup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.b||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])<.5)return render();const j=getJob(U.id);if(!j)return;j.cut.lines=j.cut.lines||[];const len=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);j.cut.lines.push({pid:d.s.dataset.cutsvg,a:d.a,b:d.b,txt:''});save();render()})})();
+ document.addEventListener('pointerup',()=>{if(!dr)return;const d=dr;dr=null;if(!d.b||Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])<.5)return A.pieceView({pid:d.s.dataset.cutsvg});const j=getJob(U.id);if(!j)return;j.cut.lines=j.cut.lines||[];const len=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);j.cut.lines.push({pid:d.s.dataset.cutsvg,a:d.a,b:d.b,txt:''});save();render()})})();
 /* ====== label options (programmer) ====== */
 const LBLF=[['addr','Job address'],['mat','Material'],['size','Size'],['th','Thickness'],['sf','Sq ft'],['edges','Edge colors'],['sketch','Mini sketch'],['slab','Slab ID'],['note','Piece note']];
 function lblOpts(j){j.lbl=j.lbl||{};const o=j.lbl;o.f=o.f||{addr:1,mat:1,size:1,th:1,sf:1,edges:1,sketch:1,slab:0,note:1};o.copies=o.copies||1;o.pc=o.pc||{};o.size=o.size||'m';return o}
@@ -1709,7 +1709,95 @@ document.addEventListener('click',e=>{if(!e.target.closest('#gsearch')){const r=
 A.gsGo=d=>{const r=GSR[+d.i];if(!r)return;$('#gsres').style.display='none';$('#gsin').value='';GSR=[];U.nq=null;U.id=null;r.go()};
 {const _r=render;render=function(){_r();const g=$('#gsearch');if(g){g.style.display=loginRole()?'':'none';const h=$('#app header');if(h){g.style.top=Math.max(8,(h.offsetHeight-38)/2)+'px'}}}}
 
-load();render();restoreModal();startShopIcons();pull(true);
+/* ====== LAYOUT ON SLAB PHOTO · programmer places pieces · operator clicks a piece to see where it comes from ====== */
+function layPoly(p,L){const b=bbox(p.pts),r=L.r||0;let pts=p.pts.map(q=>{const px=q[0]-b.x,py=q[1]-b.y;return r?[b.h-py,px]:[px,py]});const w=r?b.h:b.w,h=r?b.w:b.h;return{pts:pts.map(q=>[q[0]+L.x,q[1]+L.y]),w,h}}
+function layInit(j){j.lay=j.lay||{};const ps=pieceList(j.sketch),slabs=j.slabs.map(slabOf).filter(Boolean);if(!slabs.length)return;
+ slabs.forEach(s=>{let x=1,y=1,rowH=0;const W=s.w||126;ps.filter(p=>j.lay[p.id]&&j.lay[p.id].slab===s.id).forEach(p=>{});
+  ps.filter(p=>!j.lay[p.id]&&s===slabs[0]).forEach(p=>{const b=bbox(p.pts);if(x+b.w>W-1){x=1;y+=rowH+1;rowH=0}j.lay[p.id]={slab:s.id,x,y,r:0};x+=b.w+1;rowH=Math.max(rowH,b.h)})});
+ ps.forEach(p=>{if(!j.lay[p.id])j.lay[p.id]={slab:slabs[0].id,x:1,y:1,r:0}});
+ Object.keys(j.lay).forEach(id=>{if(!ps.some(p=>p.id===id))delete j.lay[id]})}
+function laySvg(j,slab,hi,edit){layInit(j);const W=slab.w||126,H=slab.h||63,ps=pieceList(j.sketch),L=labelsFor(j),num=id=>{const x=L.find(z=>z.p.id===id);return x?x.k+'/'+x.n:''};
+ const fs=Math.max(W,H)/32;
+ let h=`<svg class="laysvg" data-lay="${slab.id}" viewBox="0 0 ${W} ${H}" style="width:100%;background:#d6d3d1;border:1px solid var(--line);border-radius:10px;touch-action:none;display:block">`;
+ h+=slab.photo?`<image href="${slab.photo}" width="${W}" height="${H}" preserveAspectRatio="none"/>`:`<rect width="${W}" height="${H}" fill="#e7e5e4"/><text x="${W/2}" y="${H/2}" font-size="${fs*1.3}" text-anchor="middle" fill="#a8a29e">No slab photo yet</text>`;
+ h+=`<rect width="${W}" height="${H}" fill="none" stroke="#44403c" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+ ps.filter(p=>j.lay[p.id]&&j.lay[p.id].slab===slab.id).forEach(p=>{const lp=layPoly(p,j.lay[p.id]),on=hi===p.id,dim=hi&&!on;
+  h+=`<g data-lp="${p.id}" style="${edit?'cursor:move':''}"><polygon points="${lp.pts.map(q=>q.join(',')).join(' ')}" fill="${on?'rgba(220,38,38,.35)':dim?'rgba(255,255,255,.12)':'rgba(22,163,74,.28)'}" stroke="${on?'#dc2626':dim?'#fff':'#15803d'}" stroke-width="${on?3:2}" vector-effect="non-scaling-stroke"/><text x="${lp.pts.reduce((a,q)=>a+q[0],0)/lp.pts.length}" y="${lp.pts.reduce((a,q)=>a+q[1],0)/lp.pts.length+fs*.35}" font-size="${fs}" text-anchor="middle" font-weight="800" fill="#111" stroke="#fff" stroke-width="${fs*.22}" paint-order="stroke" pointer-events="none">${num(p.id)}</text></g>`});
+ return h+'</svg>'}
+function layCard(j){layInit(j);const slabs=j.slabs.map(slabOf).filter(Boolean);if(!slabs.length)return '';const cur=slabs.find(s=>s.id===U.laySlab)||slabs[0],L=labelsFor(j);
+ return `<div class="card"><h2>Layout on slab</h2><p class="small muted">Drag each piece to where it will be cut from the slab. The table operator sees this when they click a piece. Upload a photo of the slab so the layout sits on the real stone.</p>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${slabs.map(s=>`<button class="btn sm ${s.id===cur.id?'pri':''}" data-act="laySlab" data-id="${s.id}">${esc(s.id)} · ${esc(s.mat)}</button>`).join('')}<label class="btn sm">📷 ${cur.photo?'Replace':'Add'} slab photo<input type="file" accept="image/*" hidden data-slabphoto="${cur.id}"></label></div>
+ ${laySvg(j,cur,null,true)}
+ <div style="margin-top:8px">${L.map(({p,k,n})=>{const l=j.lay[p.id];return `<div class="row" style="gap:8px;margin:3px 0"><b style="width:40px">${k}/${n}</b><span class="small" style="flex:1">${esc(p.name)} · ${dimsOf(p)}</span><select data-layslab="${p.id}">${slabs.map(s=>`<option value="${s.id}" ${l.slab===s.id?'selected':''}>${esc(s.id)}</option>`).join('')}</select><button class="btn sm" data-act="layRot" data-pid="${p.id}">↻ Rotate</button></div>`}).join('')}</div></div>`}
+function pieceViewHtml(j,pid){layInit(j);const L=labelsFor(j),x=L.find(z=>z.p.id===pid);if(!x)return '<p class="muted">Piece not found.</p>';const l=j.lay[pid],slab=slabOf(l&&l.slab);if(!slab)return '<p class="muted">No slab assigned to this job yet.</p>';
+ return `<p><b>${x.k}/${x.n} · ${esc(x.p.name)}</b> · ${dimsOf(x.p)} · ${esc(thk(x.p,j))} thick</p>${laySvg(j,slab,pid,false)}<div class="card" style="margin-top:10px"><b>Cut from slab ${esc(slab.id)}</b> · ${esc(slab.mat)}<div class="small muted">${slab.w}×${slab.h} · ${esc(slab.th||'')} ${slab.loc?'· Location: '+esc(slab.loc):''}</div>${slab.photo?'':'<div class="small" style="color:#b45309;margin-top:4px">No photo of this slab has been uploaded yet — the programmer can add one in the layout.</div>'}${(j.prog&&j.prog.slabNotes&&j.prog.slabNotes[slab.id])?`<div class="small" style="margin-top:4px">📝 ${esc(j.prog.slabNotes[slab.id])}</div>`:''}</div>`}
+Object.assign(A,{laySlab:d=>{U.laySlab=d.id;render()},
+ layRot:d=>{const j=getJob(U.id);layInit(j);const l=j.lay[d.pid];l.r=l.r?0:90;save();render()},
+ pieceView:d=>{const j=getJob(U.id);if(!j)return;modal('Where is this piece from?',pieceViewHtml(j,d.pid))}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.layslab){const j=getJob(U.id);layInit(j);j.lay[el.dataset.layslab]={slab:el.value,x:1,y:1,r:j.lay[el.dataset.layslab].r||0};save();render()}
+ if(el.dataset&&el.dataset.slabphoto){const s=slabOf(el.dataset.slabphoto),f=el.files[0];if(s&&f)readPhoto(f).then(src=>{if(src){s.photo=src;save();render()}})}});
+(function(){let dr=null;const sn=v=>Math.round(v*4)/4;
+ const P=(svg,e)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(svg.getScreenCTM().inverse());return[r.x,r.y]};
+ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('svg[data-lay] g[data-lp]');if(!g||U.page!=='prog')return;const svg=g.closest('svg'),j=getJob(U.id);if(!j||!j.lay)return;const l=j.lay[g.dataset.lp],m=P(svg,e);dr={svg,g,j,l,ox:m[0]-l.x,oy:m[1]-l.y,pid:g.dataset.lp};svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!dr)return;const m=P(dr.svg,e),sl=slabOf(dr.l.slab),p=pieceList(dr.j.sketch).find(z=>z.id===dr.pid),lp=layPoly(p,{x:0,y:0,r:dr.l.r});
+  dr.l.x=Math.max(0,Math.min((sl.w||126)-lp.w,sn(m[0]-dr.ox)));dr.l.y=Math.max(0,Math.min((sl.h||63)-lp.h,sn(m[1]-dr.oy)));dr.moved=1;
+  const poly=dr.g.querySelector('polygon'),q=layPoly(p,dr.l);poly.setAttribute('points',q.pts.map(z=>z.join(',')).join(' '));const t=dr.g.querySelector('text');t.setAttribute('x',q.pts.reduce((a,z)=>a+z[0],0)/q.pts.length);t.setAttribute('y',+(q.pts.reduce((a,z)=>a+z[1],0)/q.pts.length)+ (+t.getAttribute('font-size'))*.35)});
+ document.addEventListener('pointerup',()=>{if(!dr)return;const d=dr;dr=null;if(d.moved){save();render()}})})();
+
+load();
+/* ====== 6 TEST PROJECTS (active, spread across the stages) ====== */
+function testProjects(){
+ const now=Date.now(),H=3600e3,pr=n=>S.price.find(x=>x.name.startsWith(n))||S.price[0];
+ const slab=id=>S.slabs.find(s=>s.id===id);
+ if(!slab('SL-2001'))S.slabs.push({id:'SL-2001',mat:'Arctic Storm',type:'Quartzite',w:126,h:70,th:'3cm',status:'in_stock',loc:'Rack D-4',rem:false,res:null,photo:null,qid:null});
+ const P=(pts,edges,name)=>({id:uid(),name,rect:false,pts,edges});
+ const R=(sk,x,y,w,h,edges,name)=>{const p=newRect(sk,x,y,w,h,edges);p.name=name;sk.pieces.push(p);return p};
+ const C=(sk,type,x,y,w,h,note)=>sk.cutouts.push({id:uid(),type,x,y,w,h,note:note||''});
+ const mk=(o)=>{const sk=emptySketch();o.draw(sk);const s=slab(o.slab),pi=pr(o.mat);
+  const q={id:uid(),num:++S.seq.q,owner:o.owner,status:'draft',created:now-o.age*24*H,updated:now-o.age*24*H+6*H,customer:{name:o.name,company:o.company||'',phone:o.phone,email:o.email,address:o.addr,pref:o.pref||'sms'},sketch:sk,
+   lines:[{id:uid(),desc:pi.name,qty:Math.round(sqft(sk)*10)/10,unit:'sqft',price:pi.price},{id:uid(),desc:'Fabrication & installation',qty:Math.round(sqft(sk)*10)/10,unit:'sqft',price:28},...(sk.cutouts.some(c=>c.type==='sink')?[{id:uid(),desc:'Undermount sink cutout',qty:1,unit:'each',price:175}]:[])],
+   slabs:[o.slab],notes:o.notes||'',tplItems:o.tpl||[],bring:o.bring||[],area:o.area,when:'now',pid:uid(),dep:{pct:50,amt:0},log:[{t:now-o.age*24*H,x:'Quote started'}],testproj:true};
+  if(s){s.res=o.addr;s.qid=q.id}
+  S.quotes.push(q);return q};
+ const toJob=(q,stage,o)=>{q.status='deposit_paid';const j=createJob(q);j.testproj=true;q.status='job';q.jobId=j.id;qlog(q,'Marked complete — job sent to Templating');
+  let t=now-(o.age||6)*24*H;j.readyAt=t;j.stage=stage;j.tplDate=new Date(now+2*24*H).toISOString().slice(0,10);
+  if(['program','cut','polish','install'].includes(stage)){j.checklist.forEach(c=>c.done=true);j.tplNotes=o.tplNotes||'';j.tplAt=t+30*H;j.progAt=t+34*H}
+  if(['cut','polish','install'].includes(stage)){j.prog={instr:o.instr||'',slabNotes:o.slabNotes||{}};j.cutAt=t+60*H}
+  if(['polish','install'].includes(stage)){j.polishAt=t+70*H;j.cutDoneAt=t+80*H;j.slabs.forEach(id=>{const c=cs(j,id);c.scanned=true;c.labeled=true;c.done=true;c.outcome='garbage'})}
+  if(stage==='install'){j.polDone=true;j.polAt=t+100*H;j.installAt=t+101*H;j.paid=true;j.instDate=new Date(now+1*24*H).toISOString().slice(0,10)}
+  return j};
+ /* 1 · QUOTE · deposit requested */
+ const q1=mk({owner:'sales1',name:'Marisol Alvarez',phone:'555-0141',email:'marisol.alvarez@example.com',addr:'214 Willow Way',area:'Kitchen',mat:'Quartz',slab:'SL-1001',age:2,notes:'Wants waterfall on the island end facing the dining room. Dog in the house — call before arriving.',
+  draw:sk=>{sk.pieces.push(P([[0,0],[150,0],[150,26],[26,26],[26,98],[0,98]],['wall','polished','polished','miter','polished','wall'],'A'));R(sk,52,52,84,40,['polished','waterfall','polished','polished'],'B');C(sk,'sink',60,2,33,19,'Undermount double bowl');C(sk,'cooktop',104,2,30,21,'30" gas cooktop')}});
+ q1.status='deposit_requested';q1.dep={pct:50,amt:Math.round(qTotal(q1)/2)};qlog(q1,'Quote sent to customer');qlog(q1,'Deposit requested');
+ /* 2 · TEMPLATE · deposit received */
+ const q2=mk({owner:'sales2',name:'David Chen',phone:'555-0172',email:'d.chen@example.com',addr:'87 Harbor Rd',area:'Master bath',mat:'Quartzite',slab:'SL-1004',age:5,notes:'Double vanity, two undermount sinks 8" spread. Wall is not perfectly square — measure both ends.',
+  draw:sk=>{R(sk,0,0,72,22,['wall','polished','polished','wall'],'A');R(sk,0,-4,72,4,['wall','wall','wall','wall'],'B');C(sk,'sink',8,2,18,14,'Undermount oval');C(sk,'sink',44,2,18,14,'Undermount oval');C(sk,'faucet',35,1,4,4,'8" spread')}});
+ q2.status='deposit_paid';q2.dep={pct:50,amt:Math.round(qTotal(q2)/2)};const j2=toJob(q2,'template',{age:3});
+ /* 3 · PROGRAMMING · one slab needs MATCH scan */
+ const q3=mk({owner:'sales3',name:'Okafor Builders',company:'Okafor Builders LLC',phone:'555-0188',email:'office@okaforbuilders.example.com',addr:'56 Cedar Ct',area:'Kitchen & island',mat:'Quartz',slab:'SL-2001',age:9,pref:'email',notes:'Builder spec home. Veining must run continuously across the perimeter — MATCH scan the slab.',
+  draw:sk=>{R(sk,0,0,132,26,['wall','polished','polished','wall'],'A');R(sk,0,26,26,70,['wall','polished','polished','miter'],'B');R(sk,48,60,96,42,['polished','polished','polished','polished'],'C');C(sk,'sink',50,3,36,20,'Farmhouse sink — confirm model');C(sk,'cooktop',100,3,30,21,'Induction')}});
+ slab('SL-2001').matchReq=true;slab('SL-2001').matched=false;
+ q3.status='deposit_paid';q3.dep={pct:50,amt:Math.round(qTotal(q3)/2)};const j3=toJob(q3,'program',{age:6,tplNotes:'Back wall 1/8" out of level; farmhouse sink spec sheet in the file.'});
+ /* 4 · CUTTING */
+ const q4=mk({owner:'sales1',name:'Anita Patel',phone:'555-0119',email:'anita.patel@example.com',addr:'302 Summit Dr',area:'Outdoor kitchen',mat:'Granite',slab:'SL-1003',age:12,notes:'Outdoor — keep the grill cutout exact: 30" wide.',
+  draw:sk=>{R(sk,0,0,96,26,['wall','polished','polished','wall'],'A');R(sk,96,0,26,60,['polished','polished','polished','wall'],'B');C(sk,'cooktop',30,2,30,21,'Built-in grill 30"');C(sk,'sink',72,3,18,15,'Bar sink')}});
+ q4.status='deposit_paid';q4.dep={pct:50,amt:Math.round(qTotal(q4)/2)};const j4=toJob(q4,'cut',{age:9,tplNotes:'Measured twice. Grill dimensions from the spec sheet.',instr:'Cut A first and keep the offcut for the bar-sink piece. Mind the Black Galaxy flaw near the top-left corner.',slabNotes:{'SL-1003':'Flaw near the top-left — keep it in the offcut.'}});
+ /* 5 · POLISHING */
+ const q5=mk({owner:'sales2',name:'Linh Nguyen',phone:'555-0163',email:'linh.nguyen@example.com',addr:'19 Birch Ave',area:'Kitchen',mat:'Quartz',slab:'SL-1005',age:16,notes:'2cm top with mitered 4cm look on the island.',
+  draw:sk=>{R(sk,0,0,108,25.5,['wall','polished','polished','wall'],'A');R(sk,0,25.5,25.5,60,['wall','polished','polished','miter'],'B');R(sk,40,50,60,36,['polished','miter','polished','miter'],'C');C(sk,'sink',40,3,32,18,'Undermount single bowl')}});
+ q5.status='deposit_paid';q5.dep={pct:50,amt:Math.round(qTotal(q5)/2)};const j5=toJob(q5,'polish',{age:12,tplNotes:'All clear.',instr:'Mitered edges on C — polish and keep the 45° corner sharp.'});
+ j5.pol={pieces:{},meas:{},notes:'',issues:''};j5.pol.pieces[j5.sketch.pieces[0].id]=now-3*H;
+ /* 6 · INSTALL · paid, ready to go */
+ const q6=mk({owner:'sales3',name:'Tom Brooks',phone:'555-0127',email:'tom.brooks@example.com',addr:'441 Pine Hill Rd',area:'Kitchen',mat:'Quartz',slab:'SL-1002',age:21,notes:'Install Thursday morning, homeowner works from home — be quiet before 10.',pref:'whatsapp',
+  bring:[{id:uid(),name:'Franke 33" undermount sink',qty:1},{id:uid(),name:'Silicone — clear',qty:2},{id:uid(),name:'Support brackets',qty:4}],
+  draw:sk=>{sk.pieces.push(P([[0,0],[120,0],[120,26],[26,26],[26,80],[0,80]],['wall','polished','polished','miter','polished','wall'],'A'));R(sk,60,52,60,34,['polished','polished','polished','polished'],'B');C(sk,'sink',20,3,33,19,'Franke undermount');C(sk,'cooktop',80,3,30,21,'')}});
+ q6.status='deposit_paid';q6.dep={pct:50,amt:Math.round(qTotal(q6)/2)};const j6=toJob(q6,'install',{age:18,tplNotes:'Standard.',instr:'Standard polish.'});
+ S.test6=true;save()}
+Object.assign(A,{testProjects:()=>{S.test6=false;testProjects();render();toast('6 test projects added')}});
+if(!S.test6)testProjects();
+
+render();restoreModal();startShopIcons();pull(true);
 </script>
 </body>
 </html>
