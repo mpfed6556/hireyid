@@ -76,7 +76,7 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .skbar .brk{flex-basis:100%;height:0}
 .skmain{display:grid;grid-template-columns:minmax(0,1fr) 270px}
 @media(max-width:860px){.skmain{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
-.skmain svg{width:100%;aspect-ratio:5/3;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}
+.skmain svg{width:100%;aspect-ratio:16/9;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}
 .skinsp{border-left:1px solid var(--line);padding:10px;font-size:13px;background:#fff;max-height:560px;overflow:auto}
 .skinsp .r{display:flex;gap:6px;align-items:center;margin:5px 0}.skinsp .r>span{min-width:62px;color:var(--mut);font-size:12px}.skinsp input,.skinsp select{padding:4px 6px}
 .dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -105,15 +105,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const EDGE={polished:{n:'Polished',c:'#2563eb'},miter:{n:'Mitered',c:'#dc2626'},wall:{n:'Wall / unfinished',c:'#6b7280'},splash:{n:'Backsplash',c:'#16a34a'},waterfall:{n:'Waterfall',c:'#9333ea'},bullnose:{n:'Bullnose / ogee',c:'#f59e0b'},seam:{n:'Seam',c:'#0891b2'}};
 const CUT={sink:{n:'Sink',w:30,h:18,c:'#0ea5e9'},cooktop:{n:'Cooktop',w:30,h:21,c:'#f97316'},garbage:{n:'Garbage',w:12,h:12,c:'#84cc16'},faucet:{n:'Faucet hole',w:1.5,h:1.5,c:'#a855f7',round:1},outlet:{n:'Outlet',w:4,h:3,c:'#eab308'},other:{n:'Other cutout',w:12,h:12,c:'#64748b'}};
 const ROLES=[
- {id:'sales1',n:'Salesman 1',nav:['quotes','pay','issues','inv']},{id:'sales2',n:'Salesman 2',nav:['quotes','pay','issues','inv']},{id:'sales3',n:'Salesman 3',nav:['quotes','pay','issues','inv']},
- {id:'bookkeeper',n:'Bookkeeper',nav:['pay','inv']},
- {id:'receiver',n:'Receiving (slab scan-in)',nav:['inv']},
- {id:'templator',n:'Templator',nav:['tpl','inv']},{id:'programmer',n:'Programmer',nav:['prog','inv']},{id:'operator',n:'Table operator',nav:['cut','inv']},
- {id:'polisher',n:'Polisher / finisher',nav:['pol','inv']},{id:'installer',n:'Installer',nav:['inst','van','inv']},
- {id:'salesmgr',n:'Sales manager',nav:['dsales','sched','quotes','pay','issues','inv']},
- {id:'shopmgr',n:'Shop manager',nav:['dshop','sched','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
- {id:'manager',n:'Owner (sees everything)',nav:['dsales','dshop','sched','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
-const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',sched:'Company schedule',van:'Van checklist',inv:'Inventory & Receiving'};
+ {id:'sales1',n:'Salesman 1',nav:['tasks','quotes','pay','issues','inv']},{id:'sales2',n:'Salesman 2',nav:['tasks','quotes','pay','issues','inv']},{id:'sales3',n:'Salesman 3',nav:['tasks','quotes','pay','issues','inv']},
+ {id:'bookkeeper',n:'Bookkeeper',nav:['tasks','pay','inv']},
+ {id:'receiver',n:'Receiving (slab scan-in)',nav:['tasks','inv']},
+ {id:'templator',n:'Templator',nav:['tasks','tpl','inv']},{id:'programmer',n:'Programmer',nav:['tasks','prog','inv']},{id:'operator',n:'Table operator',nav:['tasks','cut','inv']},
+ {id:'polisher',n:'Polisher / finisher',nav:['tasks','pol','inv']},{id:'installer',n:'Installer',nav:['tasks','inst','van','inv']},
+ {id:'salesmgr',n:'Sales manager',nav:['tasks','dsales','sched','quotes','pay','issues','inv']},
+ {id:'shopmgr',n:'Shop manager',nav:['tasks','dshop','sched','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
+ {id:'manager',n:'Owner (sees everything)',nav:['tasks','dsales','dshop','sched','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
+const NAV={tasks:'My tasks',quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',sched:'Company schedule',van:'Van checklist',inv:'Inventory & Receiving'};
 const QSTAT={draft:'Draft',sent:'Quote sent',deposit_requested:'Deposit requested',deposit_paid:'Deposit received',job:'Sent to templating'};
 
 /* ============ state ============ */
@@ -199,7 +199,7 @@ function Sketcher(host,sk,o){
  const bar=$('.skbar',host),svg=$('svg',host),g=$('.gg',host),insp=$('.skinsp',host);
  const selP=()=>sk.pieces.find(p=>p.id===st.sel),selC=()=>sk.cutouts.find(c=>c.id===st.sel);
  function fit(){const pts=[];sk.pieces.forEach(p=>pts.push(...p.pts));sk.cutouts.forEach(c=>pts.push([c.x,c.y],[c.x+c.w,c.y+c.h]));
-  let b=pts.length?bbox(pts):{x:0,y:0,w:288,h:150};const w=Math.max(b.w*1.6+60,(b.h*1.6+40)*5/3,300),h=w*3/5;st.vb={x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
+  let b=pts.length?bbox(pts):{x:0,y:0,w:288,h:150};const w=Math.max(b.w*2+90,(b.h*2+60)*16/9,360),h=w*9/16;st.vb={x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
  fit();
  const changed=()=>{o.onChange(sk)};
  function movePiece(p,dx,dy){const b=bbox(p.pts);sk.cutouts.forEach(c=>{if(c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h){c.x+=dx;c.y+=dy}});p.pts=p.pts.map(q=>[q[0]+dx,q[1]+dy])}
@@ -339,13 +339,13 @@ function header(){
  return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav></nav>
  ${['manager','shopmgr','salesmgr'].includes(S.role)?`<button class="btn sm" data-act="showAlerts">🔔 ${alerts().length}</button>`:''}<label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
 }
-const ICON={quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',sched:'📅',van:'🚐',inv:'📦'};
+const ICON={tasks:'✅',quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',sched:'📅',van:'🚐',inv:'📦'};
 function tileCounts(){
  const J=S.jobs,c={};
  c.quotes=visibleQuotes().filter(q=>q.status!=='job').length;c.tpl=J.filter(j=>j.stage==='template'&&j.deposit!==false).length;c.prog=J.filter(j=>j.stage==='program').length;c.cut=J.filter(j=>j.stage==='cut').length;
  c.pol=J.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)).length;c.inst=J.filter(j=>j.stage==='install'&&j.paid).length;
  c.pay=J.filter(j=>j.deposit===false||(j.stage==='install'&&!j.paid)).length;c.issues=S.issues.filter(i=>i.status==='open').length;c.inv=S.slabs.filter(s=>s.status==='arrived'||(s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered')).length;
- c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;
+ c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;c.tasks=myTasks().filter(t=>t.lvl!=='info').length;
  return c}
 const placeholder='<div class="empty"><div><b style="font-size:17px;color:var(--ink)">Nothing open</b><br>Pick an item from the list — it opens here.</div></div>';
 function render(){
@@ -354,7 +354,7 @@ function render(){
  const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
  const cn=tileCounts(),side=`<aside class="side">${role().nav.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</aside>`;
  let body;
- if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det=''}const list=SPLIT[0]();
+ if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det='';else if(P!=='quotes'&&getJob(U.id))det=projectBar(getJob(U.id),P)+det}const list=SPLIT[0]();
   body=`<div class="shell split ${U.id?'has-detail':''}">${side}<section class="pane list">${list}</section><section class="pane detail">${det||placeholder}</section></div>`}
  else body=`<div class="shell">${side}<section class="pane wide">${PAGES[P]()}</section></div>`;
  $('#app').innerHTML=header()+(U.mem?'':'')+body;
@@ -405,12 +405,14 @@ function pgQuote(){
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
  <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
  <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
- ${areasBar(q,ro)}<div class="card"><h2>Address & contact</h2><div class="grid">
+ ${areasBar(q,ro)}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
+
+ ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
   <div><label class="f">Contact name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
   <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
   <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div style="grid-column:1/-1"><label class="f">Address (this is how the job is named everywhere)</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
- <div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
+`:`<div class="card"><div class="row sb"><div class="small"><b>${esc(q.customer.name||'No contact')}</b> · ${esc(q.customer.phone||'')} · ${esc(q.customer.email||'')} · <b>${esc(q.customer.address||'no address')}</b></div><button class="btn sm" data-act="togContact">${U.qc?'Hide':'Edit address & contact'}</button></div></div>`}
  <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
  ${priceBanner(q,ro)}${bringCard(q,ro)}<div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
   <table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
@@ -810,7 +812,7 @@ function pgPay(){
  const js=S.jobs.filter(mine).sort((a,b)=>b.readyAt-a.readyAt),qs=S.quotes.filter(q=>['sent','deposit_requested'].includes(q.status)&&mine(q));
  return `<h1>Payments</h1><p class="sub">Templating unlocks when the deposit is marked received · Install unlocks when the job is marked paid</p>
  ${ordersCard()}<div class="card"><h2>Quotes waiting on a deposit</h2>${qs.map(q=>`<div class="item" style="cursor:default"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name)}</b><div class="small muted">${QSTAT[q.status]} · ${money(qTotal(q))} · ${esc(ownerName(q.owner))}</div></div><button class="btn ok" data-act="qDeposit" data-id="${q.id}">Deposit received</button></div>`).join('')||'<p class="muted">None.</p>'}</div>
- <div class="card" style="overflow:auto"><h2>Jobs</h2><table><tr><th>Address</th><th>Total</th><th>Stage</th><th>Deposit</th><th>Paid in full</th><th>Template date</th><th>Install date</th></tr>${js.map(j=>{const i=S.jobs.indexOf(j);return `<tr><td><b>${esc(jt(j))}</b><div class="small muted">${esc(ownerName(j.owner))}</div></td><td>${money(qTotal(j))}</td><td>${STAGE_N[j.stage]}</td>
+ <div class="card" style="overflow:auto"><h2>Jobs</h2><table><tr><th>Address</th><th>Total</th><th>Stage</th><th>Deposit</th><th>Paid in full</th><th>Template date</th><th>Install date</th></tr>${js.map(j=>{const i=S.jobs.indexOf(j);return `<tr><td><a href="#" data-act="invoice" data-id="${j.id}" style="color:inherit;text-decoration:underline dotted" title="Open invoice"><b>${esc(jt(j))}</b></a><div class="small muted">${esc(ownerName(j.owner))}</div></td><td><a href="#" data-act="invoice" data-id="${j.id}" style="color:inherit">${money(qTotal(j))}</a></td><td>${STAGE_N[j.stage]}</td>
   <td><button class="btn sm ${j.deposit!==false?'ok':''}" data-act="togDep" data-id="${j.id}">${j.deposit!==false?'✔ Received':'Mark received'}</button></td><td><button class="btn sm ${j.paid?'ok':''}" data-act="togPaid" data-id="${j.id}">${j.paid?'✔ Paid':'Mark paid'}</button></td>
   <td><input type="date" data-f="S.jobs.${i}.tplDate" value="${esc(j.tplDate||'')}" style="width:140px"></td><td><input type="date" data-f="S.jobs.${i}.instDate" value="${esc(j.instDate||'')}" style="width:140px"></td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No jobs yet.</td></tr>'}</table></div>`}
 Object.assign(A,{qDeposit:d=>{const q=getQuote(d.id);q.status='deposit_paid';qlog(q,'Deposit received');save();render();toast('Deposit recorded')},
@@ -957,7 +959,7 @@ function demoData(){
  save()}
 Object.assign(A,{demoData:()=>{demoData();render();toast('Sample business data loaded')},clearDemo:()=>{const ids=S.quotes.filter(q=>q.demo).map(q=>q.id);S.quotes=S.quotes.filter(q=>!q.demo);S.jobs=S.jobs.filter(j=>!j.demo);save();render();toast('Sample data removed')}});
 
-const PAGES={quotes:()=>U.id?pgQuote():pgQuotes(),tpl:()=>U.id?pgTplJob():pgTplList(),prog:()=>U.id?pgProgJob():pgProgList(),cut:()=>U.id?pgCutJob():pgCutList(),pol:()=>U.id?pgPolJob():pgPolList(),inst:()=>U.id?pgInstJob():pgInstList(),pay:pgPay,issues:pgIssues,dsales:pgDSales,dshop:pgDShop,rout:pgRout,van:pgVan,inv:pgInv};
+const PAGES={tasks:pgTasks,quotes:()=>U.id?pgQuote():pgQuotes(),tpl:()=>U.id?pgTplJob():pgTplList(),prog:()=>U.id?pgProgJob():pgProgList(),cut:()=>U.id?pgCutJob():pgCutList(),pol:()=>U.id?pgPolJob():pgPolList(),inst:()=>U.id?pgInstJob():pgInstList(),pay:pgPay,issues:pgIssues,dsales:pgDSales,dshop:pgDShop,rout:pgRout,van:pgVan,inv:pgInv};
 
 /* ============ AREAS (rooms / projects) + SLAB ORDERS & PRICE CHECK ============ */
 const qpid=q=>q.pid||q.id,sibs=q=>S.quotes.filter(x=>qpid(x)===qpid(q));
@@ -1180,6 +1182,101 @@ function printLabels(j){const o=lblOpts(j),f=o.f,L=labelsFor(j),mats=j.slabs.map
  $('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button><span class="small muted">If printing is blocked in this viewer, open the app in a normal browser tab.</span></div><div class="lbls">${L.map(x=>Array(Math.max(1,+o.copies||1)).fill(one(x)).join('')).join('')||'<p>No labels selected.</p>'}</div>`;
  $('#print').style.display='block'}
 A.polNotes=()=>{const j=getJob(U.id);modal('Notes',`${j.notes?`<p><b>Salesman notes:</b> ${esc(j.notes)}</p>`:''}${j.prog.instr?`<p><b>Programmer:</b> ${esc(j.prog.instr)}</p>`:''}`,'<button class="btn" data-act="closeModal">Close</button>')};
+/* ====== MY TASKS (first window, per department) ====== */
+function myTasks(){
+ const r=S.role,J=S.jobs,T=[],add=(lvl,t,sub,p,id)=>T.push({lvl,t,sub:sub||'',p,id});
+ const stg={tpl:'template',prog:'program',cut:'cut',pol:'polish',inst:'install'};
+ const ret=(p,list)=>list.filter(j=>j.returned&&j.returned.target===stg[p]).forEach(j=>add('bad','Returned to you — fix it: '+jt(j),'Issue sent back; press “Fixed” when done',p,j.id));
+ const slabIn=()=>{S.slabs.filter(s=>s.status==='arrived').forEach(s=>add('warn','Scan in slab '+s.id+' · '+s.mat,s.loc||'Arrived — not scanned yet','inv'));
+  S.slabs.filter(s=>s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered').forEach(s=>add('warn','MATCH-scan slab '+s.id+' · '+s.mat,'Flagged by sales','inv'));
+  S.slabs.filter(s=>s.status==='ordered'&&s.order&&s.order.eta).forEach(s=>add('info','Expecting slab '+s.id+' · '+s.mat,'ETA '+s.order.eta,'inv'))};
+ const jobs=(p,st,fn)=>J.filter(fn||(j=>j.stage===st)).sort((a,b)=>qkey(a,st)-qkey(b,st)).forEach((j,i)=>add(i?'':'pri',(i?'':'Next up: ')+jt(j),(j.returned?'Returned — ':'')+(matchOk(j)===false&&st==='program'?'Needs MATCH scan first':''),p,j.id));
+ if(/^sales\d/.test(r)){const Q=visibleQuotes();
+  Q.filter(q=>q.status==='draft').forEach(q=>add('info','Finish & send quote: '+(q.address||q.name||q.num),'Draft','quotes',q.id));
+  Q.filter(q=>q.status==='sent').forEach(q=>add('info','Follow up — quote sent, no deposit requested: '+(q.address||q.name||q.num),'','quotes',q.id));
+  Q.filter(q=>q.status==='deposit_requested').forEach(q=>add('warn','Waiting for deposit: '+(q.address||q.name||q.num),'Mark received in Payments once paid','pay'));
+  Q.filter(q=>q.status==='deposit_paid').forEach(q=>add('pri','Deposit received — mark complete to send to templating: '+(q.address||q.name||q.num),'','quotes',q.id));
+  S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').forEach(s=>add('warn','Price check needed: slab '+s.id,'Compare actual cost to the quote','pay'));
+  S.issues.filter(i=>i.status==='open'&&ISSUE[i.cat]&&ISSUE[i.cat].to==='sales').forEach(i=>add('bad','Issue routed to sales','','issues'));
+  const um=myMsgs().filter(m=>!m.sent).length;if(um)add('warn',um+' customer message(s) to send','','inv')}
+ else if(r==='bookkeeper'){J.filter(j=>j.deposit===false).forEach(j=>add('warn','Mark deposit received: '+jt(j),'Templating is blocked until then','pay'));
+  J.filter(j=>j.stage==='install'&&!j.paid).forEach(j=>add('warn','Mark paid: '+jt(j),'Installer is blocked until then','pay'));
+  S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').forEach(s=>add('warn','Slab order processed: '+s.id,'Price check','pay'))}
+ else if(r==='receiver')slabIn();
+ else if(r==='templator'){ret('tpl',J);jobs('tpl','template',j=>j.stage==='template'&&j.deposit!==false&&!j.returned)}
+ else if(r==='programmer'){ret('prog',J);jobs('prog','program',j=>j.stage==='program'&&!j.returned)}
+ else if(r==='operator'){ret('cut',J);jobs('cut','cut',j=>j.stage==='cut'&&!j.returned)}
+ else if(r==='polisher'){ret('pol',J);jobs('pol','polish',j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)&&!j.returned)}
+ else if(r==='installer'){ret('inst',J);jobs('inst','install',j=>j.stage==='install'&&j.paid&&!j.returned);J.filter(j=>j.stage==='install'&&!j.paid).forEach(j=>add('info','Waiting for payment: '+jt(j),'Locked until marked paid','pay'));
+  if(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now()))add('warn','Weekly van check is due','','van');S.van.items.filter(i=>!i.tool&&i.have<i.min).forEach(i=>add('warn','Restock van: '+i.name,i.have+' left, min '+i.min,'van'))}
+ else alerts().forEach(a=>add(a.lvl==='bad'?'bad':a.lvl==='warn'?'warn':'info',a.t,'',a.p));
+ return T}
+function pgTasks(){const T=myTasks(),who=role().n,col={bad:'#ef4444',warn:'#f59e0b',pri:'#16a34a',info:'#94a3b8'};
+ return `<h1>My tasks</h1><p class="sub">${esc(who)} · what needs doing right now. Click a task to open it.</p>${T.length?T.map((t,i)=>`<div class="item" data-act="openTask" data-i="${i}" style="border-left:6px solid ${col[t.lvl]}"><div><b>${esc(t.t)}</b>${t.sub?`<div class="small muted">${esc(t.sub)}</div>`:''}</div><span class="muted">›</span></div>`).join(''):'<div class="card"><b>All clear ✔</b><p class="small muted">Nothing is waiting on you.</p></div>'}`}
+A.openTask=d=>{const t=myTasks()[+d.i];if(t)go(t.p,t.id)};
+/* ====== invoice (opens from Payments) ====== */
+function invoiceHtml(j){const c=j.customer||{},L=j.lines||[],dt2=x=>x?new Date(x).toLocaleDateString():'—';
+ return `<div class="inv"><div class="row sb" style="align-items:flex-start"><div><h2 style="margin:0">SLABSTONE</h2><div class="small muted">Invoice</div></div><div style="text-align:right"><b>Invoice #${esc(String(j.num))}</b><div class="small muted">${dt2(j.created||j.readyAt)}</div></div></div>
+ <div class="g2" style="margin:12px 0"><div><div class="small muted">Billed to</div><b>${esc(c.name||'')}</b>${c.company?`<div>${esc(c.company)}</div>`:''}<div class="small">${esc(c.phone||'')} ${esc(c.email||'')}</div></div><div><div class="small muted">Job address</div><b>${esc(jt(j))}</b><div class="small">Salesman: ${esc(ownerName(j.owner))}</div></div></div>
+ <table><tr><th>Description</th><th>Qty</th><th>Unit</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>${L.map(l=>`<tr><td>${esc(l.desc)}</td><td>${esc(String(l.qty))}</td><td>${esc(l.unit||'')}</td><td style="text-align:right">${money(num(l.price))}</td><td style="text-align:right">${money(num(l.qty)*num(l.price))}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No pricing lines.</td></tr>'}<tr><td colspan="4" style="text-align:right"><b>Total</b></td><td style="text-align:right"><b>${money(qTotal(j))}</b></td></tr></table>
+ <div class="row" style="margin-top:12px;gap:10px"><span class="badge ${j.deposit!==false?'b-ok':''}">Deposit: ${j.deposit!==false?'received':'not yet received'}</span><span class="badge ${j.paid?'b-ok':''}">${j.paid?'Paid in full':'Balance due'}</span></div>${j.notes?`<p class="small"><b>Notes:</b> ${esc(j.notes)}</p>`:''}</div>`}
+A.invoice=d=>{const j=getJob(d.id);if(!j)return;modal('Invoice #'+j.num,invoiceHtml(j),'<button class="btn" data-act="printInvoice" data-id="'+j.id+'">🖨 Print</button><button class="btn" data-act="closeModal">Close</button>')};
+A.printInvoice=d=>{const j=getJob(d.id);$('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button></div>${invoiceHtml(j)}`;$('#print').style.display='block'};
+/* ====== role-focused job pages: small buttons to peek at the rest of the project ====== */
+const PVIEWS=[['quote','💲 Quote'],['draw','✏️ Drawing'],['slabs','🧱 Slabs'],['files','📎 Files'],['photos','📷 Photos'],['notes','📝 Notes'],['hist','🕘 History']];
+const PV_HIDE={tpl:['files','photos'],prog:[],cut:['quote'],pol:['quote'],inst:[]};
+function projectBar(j,page){const hide=PV_HIDE[page]||[];
+ return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><span class="small muted">Rest of the project:</span>${PVIEWS.filter(([k])=>!hide.includes(k)).map(([k,l])=>`<button class="btn sm" style="font-size:11px;padding:2px 8px" data-act="pview" data-k="${k}" data-id="${j.id}">${l}</button>`).join('')}</div>`}
+function pviewHtml(j,k){
+ if(k==='quote')return invoiceHtml(j);
+ if(k==='draw')return `<div style="background:#fdfcf9;border:1px solid var(--line);border-radius:10px">${svgFull(j.sketch,8)}</div><div class="small" style="margin-top:8px">${pieceList(j.sketch).map(p=>`${esc(p.name)} · ${dimsOf(p)} · ${esc(thk(p,j))}`).join('<br>')}</div>`;
+ if(k==='slabs')return j.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · ${esc(s.th||'')} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div></div>`:''}).join('')||'<p class="muted">No slabs.</p>';
+ if(k==='files')return filesList(j,false)+((j.pfiles||[]).length?'<h3>Programmer’s edited versions</h3>'+j.pfiles.map(v=>`<div class="small">✏️ ${esc(v.name)}</div>`).join(''):'');
+ if(k==='photos')return `<div class="photos">${(j.photos||[]).map(p=>`<div class="ph"><img src="${p.src}"></div>`).join('')||'<span class="muted">No photos.</span>'}</div>`;
+ if(k==='notes')return [['Salesman',j.notes],['Templator',j.tplNotes],['Programmer',j.prog&&j.prog.instr],['Polisher',j.pol&&j.pol.notes],['Polisher issues',j.pol&&j.pol.issues]].filter(x=>x[1]).map(([a,b])=>`<p><b>${a}:</b> ${esc(b)}</p>`).join('')||'<p class="muted">No notes.</p>';
+ if(k==='hist')return (j.log||[]).slice().reverse().map(l=>`<div class="small">${new Date(l.t).toLocaleString()} — ${esc(l.x||"")}</div>`).join('')||'<p class="muted">No history yet.</p>'}
+A.pview=d=>{const j=getJob(d.id);if(!j)return;const n=(PVIEWS.find(x=>x[0]===d.k)||[0,d.k])[1];modal(n+' · '+jt(j),pviewHtml(j,d.k),'<button class="btn" data-act="closeModal">Close</button>')};
+A.togContact=()=>{U.qc=!U.qc;render()};
+/* ====== PERSISTENCE: never lose work · device copy + IndexedDB + optional server (Vercel) ====== */
+const UIKEY='slabstone-ui',DRKEY='slabstone-draft',MDKEY='slabstone-modal',API='/api/slabstone';
+let _dirty=false,_svN=0,_flushT=null,_pushT=null,_idb=null,srv={ok:false,ts:0,state:'local'};
+function fillDefaults(){const d=seed();for(const k in d)if(S[k]===undefined)S[k]=d[k]}
+function idbOpen(){return _idb||(_idb=new Promise((res,rej)=>{try{const r=indexedDB.open('slabstone',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+function idbPut(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})).catch(()=>{})}
+function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})).catch(()=>null)}
+function flush(){clearTimeout(_flushT);if(!_dirty)return;_dirty=false;let txt;S._ts=Date.now();try{txt=JSON.stringify(S)}catch(e){return}
+ try{localStorage.setItem(KEY,txt)}catch(e){/* device storage full — IndexedDB copy below still holds everything */}
+ idbPut('state',txt);queuePush()}
+function save(){_dirty=true;_svN++;clearTimeout(_flushT);_flushT=setTimeout(flush,350)}
+function load(){let r=null;try{r=localStorage.getItem(KEY)}catch(e){}
+ try{S=r?JSON.parse(r):seed()}catch(e){S=seed()}fillDefaults();
+ try{const u=JSON.parse(localStorage.getItem(UIKEY)||'null');if(u)Object.assign(U,u)}catch(e){}U.mem=false;
+ idbGet('state').then(t=>{if(!t)return;try{const o=JSON.parse(t);if((o._ts||0)>(S._ts||0)){const role=S.role;S=o;fillDefaults();S.role=role||S.role;render();toast('Restored your latest work')}}catch(e){}})}
+function saveUI(){try{const u={};['page','id','tab','qf','msf','tplq','sf2','qc','sd','df'].forEach(k=>{if(U[k]!==undefined)u[k]=U[k]});localStorage.setItem(UIKEY,JSON.stringify(u))}catch(e){}}
+{const _r=render;render=function(){_r();saveUI()}}
+['pagehide','beforeunload'].forEach(ev=>addEventListener(ev,flush));document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+/* open drawer + half-typed drawer fields survive a reload */
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act]'))window.__sv0=_svN},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;setTimeout(()=>{const open=$('#modal')&&$('#modal').innerHTML.trim();
+  if(!open){localStorage.removeItem(MDKEY);localStorage.removeItem(DRKEY)}else if(window.__sv0===_svN&&b.dataset.act!=='closeModal'&&A[b.dataset.act]){try{localStorage.setItem(MDKEY,JSON.stringify({act:b.dataset.act,d:{...b.dataset}}));localStorage.removeItem(DRKEY)}catch(e){}}},0)});
+document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#modal')||!el.id)return;let d={};try{d=JSON.parse(localStorage.getItem(DRKEY)||'{}')}catch(x){}d[el.id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem(DRKEY,JSON.stringify(d))}catch(x){}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.closest('#modal')||!el.id)return;let d={};try{d=JSON.parse(localStorage.getItem(DRKEY)||'{}')}catch(x){}d[el.id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem(DRKEY,JSON.stringify(d))}catch(x){}});
+{const _cm=A.closeModal;A.closeModal=function(){try{localStorage.removeItem(MDKEY);localStorage.removeItem(DRKEY)}catch(e){}return _cm.apply(this,arguments)}}
+function restoreModal(){try{const m=JSON.parse(localStorage.getItem(MDKEY)||'null');if(!m||!A[m.act])return;A[m.act](m.d);const d=JSON.parse(localStorage.getItem(DRKEY)||'{}');Object.entries(d).forEach(([id,v])=>{const el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v});toast('Picked up where you left off')}catch(e){}}
+/* optional server copy (Vercel function /api/slabstone). Works silently without it. */
+function syncChip(){let c=$('#syncchip');if(!c){c=document.createElement('div');c.id='syncchip';c.style.cssText='position:fixed;right:10px;bottom:8px;font:11px system-ui;background:#fff;border:1px solid #d6d3d1;border-radius:99px;padding:2px 10px;z-index:50;color:#57534e';document.body.appendChild(c)}
+ c.textContent={cloud:'☁ Saved to server',local:'💾 Saved on this device',busy:'☁ Saving…',err:'⚠ Server unreachable — saved on this device'}[srv.state]||'';c.title=srv.state==='local'?'Server saving is not set up yet — your work is kept in this browser.':''}
+const skey=()=>{try{return localStorage.getItem('slabstone-key')||''}catch(e){return''}};
+function queuePush(){if(!srv.ok)return;clearTimeout(_pushT);srv.state='busy';syncChip();_pushT=setTimeout(push,1500)}
+async function push(){try{const body=JSON.stringify({ts:S._ts,data:JSON.stringify(S)});const r=await fetch(API,{method:'PUT',headers:{'content-type':'application/json','x-slabstone-key':skey()},body});if(r.status===401){srv.state='err';const k=prompt('Slabstone server password');if(k){localStorage.setItem('slabstone-key',k);return push()}}else if(!r.ok)throw 0;else{srv.ts=S._ts;srv.state='cloud'}}catch(e){srv.state='err'}syncChip()}
+async function pull(first){try{const r=await fetch(API,{cache:'no-store',headers:{'x-slabstone-key':skey()}});if(r.status===404||r.status===405||r.status===501){srv.ok=false;srv.state='local';syncChip();return}
+  if(r.status===401){srv.ok=true;srv.state='err';syncChip();const k=prompt('Slabstone server password');if(k){localStorage.setItem('slabstone-key',k);return pull(first)}return}
+  if(!r.ok)throw 0;const j=await r.json();srv.ok=true;if(srv.state!=='busy')srv.state='cloud';
+  if(j&&j.data&&j.ts>(S._ts||0)&&!_dirty){const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if(first||!typing){const role=S.role;S=JSON.parse(j.data);fillDefaults();S.role=role;S._ts=j.ts;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}srv.ts=j.ts;render();if(!first)toast('Updated with changes from another device')}}
+  else if(!j||!j.data||(S._ts||0)>j.ts){_dirty=true;flush()}
+ }catch(e){if(srv.ok){srv.state='err'}}syncChip()}
+setInterval(()=>{if(srv.ok&&!document.hidden)pull(false)},20000);
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
@@ -1206,7 +1303,7 @@ document.addEventListener('change',e=>{
   save();const y=scrollY;render();scrollTo(0,y)})}
 });
 
-load();render();
+load();render();restoreModal();pull(true);
 </script>
 </body>
 </html>
