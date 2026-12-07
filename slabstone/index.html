@@ -79,7 +79,7 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .skmain svg{width:100%;aspect-ratio:16/9;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}
 .skinsp{border-left:1px solid var(--line);padding:10px;font-size:13px;background:#fff;max-height:560px;overflow:auto}
 .skinsp .r{display:flex;gap:6px;align-items:center;margin:5px 0}.skinsp .r>span{min-width:62px;color:var(--mut);font-size:12px}.skinsp input,.skinsp select{padding:4px 6px}
-.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dot{box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* labels */
 #print{position:fixed;inset:0;background:#fff;z-index:80;overflow:auto;padding:16px}
 .lbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
@@ -287,7 +287,7 @@ const num=v=>parseFloat(v)||0;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2800)}
 
 /* ============ constants ============ */
-const EDGE={polished:{n:'Polished',c:'#2563eb'},miter:{n:'Mitered',c:'#dc2626'},wall:{n:'Wall / unfinished',c:'#6b7280'},splash:{n:'Backsplash',c:'#16a34a'},waterfall:{n:'Waterfall',c:'#9333ea'},bullnose:{n:'Bullnose / ogee',c:'#f59e0b'},seam:{n:'Seam',c:'#0891b2'}};
+const EDGE={plain:{n:'Original line',c:'#ffffff'},polished:{n:'Polished',c:'#16a34a'},miter:{n:'Mitered',c:'#eab308'},wall:{n:'Not polished',c:'#dc2626'},seam:{n:'Seam',c:'#9333ea'},splash:{n:'Backsplash',c:'#2563eb'},waterfall:{n:'Waterfall',c:'#db2777'},bullnose:{n:'Bullnose / ogee',c:'#0891b2'}};
 const CUT={sink:{n:'Sink',w:30,h:18,c:'#0ea5e9'},cooktop:{n:'Cooktop',w:30,h:21,c:'#f97316'},garbage:{n:'Garbage',w:12,h:12,c:'#84cc16'},faucet:{n:'Faucet hole',w:1.5,h:1.5,c:'#a855f7',round:1},outlet:{n:'Outlet',w:4,h:3,c:'#eab308'},other:{n:'Other cutout',w:12,h:12,c:'#64748b'}};
 const ROLES=[
  {id:'sales1',n:'Salesman 1',nav:['tasks','quotes','pay','issues','inv']},{id:'sales2',n:'Salesman 2',nav:['tasks','quotes','pay','issues','inv']},{id:'sales3',n:'Salesman 3',nav:['tasks','quotes','pay','issues','inv']},
@@ -339,10 +339,10 @@ function centroid(pts){const n=pts.length;return[pts.reduce((a,p)=>a+p[0],0)/n,p
 function pieceList(sk){return [...sk.pieces].sort((a,b)=>{const A=bbox(a.pts),B=bbox(b.pts);return A.x-B.x||A.y-B.y})}
 function dimsOf(p){const b=bbox(p.pts);return fmt(b.w)+'" × '+fmt(b.h)+'"'+(p.rect?'':' (shaped)')}
 function sqft(sk){return sk.pieces.reduce((a,p)=>a+area(p.pts),0)/144}
-function edgeTotals(sk){const t={};sk.pieces.forEach(p=>p.pts.forEach((a,i)=>{const k=p.edges[i]||'polished';t[k]=(t[k]||0)+dist(a,p.pts[(i+1)%p.pts.length])}));return t}
+function edgeTotals(sk){const t={};sk.pieces.forEach(p=>p.pts.forEach((a,i)=>{const k=p.edges[i]||'plain';t[k]=(t[k]||0)+dist(a,p.pts[(i+1)%p.pts.length])}));return t}
 function nextName(sk){const n=sk.pieces.length;return String.fromCharCode(65+n%26)+(n>=26?Math.floor(n/26):'')}
 const emptySketch=()=>({pieces:[],cutouts:[]});
-function newRect(sk,x,y,w,h,edges){return{id:uid(),name:nextName(sk),rect:true,pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],edges:edges||['polished','polished','polished','polished']}}
+function newRect(sk,x,y,w,h,edges){return{id:uid(),name:nextName(sk),rect:true,pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],edges:edges||['plain','plain','plain','plain']}}
 
 /* ============ sketch drawing (shared by editor, static views, labels) ============ */
 function drawSketch(sk,fs,sel,x){x=x||{};
@@ -353,11 +353,12 @@ function drawSketch(sk,fs,sel,x){x=x||{};
    :`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="1.5" fill="${T.c}44" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`;
   h+=`<g data-k="cut" data-id="${c.id}" style="cursor:move">${shape}${T.round?'':`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+fs*.3}" font-size="${fs*.8}" text-anchor="middle" fill="#292524" pointer-events="none">${T.n}${c.w>=14?` ${fmt(c.w)}×${fmt(c.h)}`:''}</text>`}</g>`}
  for(const p of sk.pieces){const n=p.pts.length,cn=centroid(p.pts);
-  for(let i=0;i<n;i++){const a=p.pts[i],b=p.pts[(i+1)%n],t=p.edges[i]||'polished',E=EDGE[t]||EDGE.polished;
+  for(let i=0;i<n;i++){const a=p.pts[i],b=p.pts[(i+1)%n],t=p.edges[i]||'plain',E=EDGE[t]||EDGE.plain;
+   if(t==='plain')h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#64748b" stroke-width="${p.id===sel?8:6}" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
    h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${E.c}" stroke-width="${p.id===sel?6:4}" stroke-linecap="round" vector-effect="non-scaling-stroke" ${t==='wall'?'stroke-dasharray="7 5"':''} pointer-events="none"/>`;
    h+=`<line data-k="edge" data-id="${p.id}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
    const L=dist(a,b);if(L>=fs*2){let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;if(nx*(mx-cn[0])+ny*(my-cn[1])<0){nx=-nx;ny=-ny}
-    h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fi(L)}"</text>`}}
+    h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${t==='plain'?'#475569':E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fi(L)}"</text>`}}
   h+=`<text x="${cn[0]}" y="${cn[1]-fs*.2}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#57534e" pointer-events="none">${esc(x.labels&&x.labels[p.id]||p.name)}</text><text x="${cn[0]}" y="${cn[1]+fs*.9}" font-size="${fs*.75}" text-anchor="middle" fill="#78716c" pointer-events="none">${fmt(area(p.pts)/144)} sf</text>`;
   if(p.id===sel)p.pts.forEach((q,i)=>h+=`<circle data-k="vtx" data-id="${p.id}" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${fs*.5}" fill="#fff" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`)}
  return h;
@@ -390,7 +391,7 @@ function Sketcher(host,sk,o){
  function movePiece(p,dx,dy){const b=bbox(p.pts);sk.cutouts.forEach(c=>{if(c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h){c.x+=dx;c.y+=dy}});p.pts=p.pts.map(q=>[q[0]+dx,q[1]+dy])}
  function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
  function ortho(q){const d=st.draft;if(d.length&&st.ortho){const l=d[d.length-1];return Math.abs(q[0]-l[0])>=Math.abs(q[1]-l[1])?[q[0],l[1]]:[l[0],q[1]]}return q}
- function closeDraft(){if(st.draft.length>=3){const p={id:uid(),name:nextName(sk),rect:false,pts:st.draft.map(q=>[...q]),edges:st.draft.map(()=>'polished')};sk.pieces.push(p);st.sel=p.id;st.tool='select';changed()}st.draft=[];st.cur=null;all()}
+ function closeDraft(){if(st.draft.length>=3){const p={id:uid(),name:nextName(sk),rect:false,pts:st.draft.map(q=>[...q]),edges:st.draft.map(()=>'plain')};sk.pieces.push(p);st.sel=p.id;st.tool='select';changed()}st.draft=[];st.cur=null;all()}
  function barHTML(){
   let h='';
 
@@ -412,7 +413,7 @@ function Sketcher(host,sk,o){
    if(p.rect)h+=`<div class="r"><span>Width</span><input type="number" step=".125" data-sv="pw" value="${Math.round(b.w*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".125" data-sv="ph" value="${Math.round(b.h*1000)/1000}" ${o.ro?'disabled':''}>"</div>`;
    else h+=`<div class="small muted">Shaped piece · drag the corner dots to reshape.</div>`;
    h+=`<div class="r"><span>Left</span><input type="number" step=".125" data-sv="px" value="${Math.round(b.x*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Top</span><input type="number" step=".125" data-sv="py" value="${Math.round(b.y*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Thickness</span><select data-sv="pth" ${o.ro?'disabled':''}>${[['','Same as slab'],['1.2cm','1.2 cm'],['2cm','2 cm'],['3cm','3 cm'],['4cm','4 cm']].map(([v,l])=>`<option value="${v}" ${(p.th||'')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
-   p.pts.forEach((a,i)=>{const t=p.edges[i]||'polished';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fi(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
+   p.pts.forEach((a,i)=>{const t=p.edges[i]||'plain';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fi(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
    if(!o.ro){h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="rot">⟳ Rotate</button><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>`;
     if(o.split&&p.rect)h+=`<h3>Split into pieces</h3><div class="r"><span>Pieces</span><input type="number" id="splitN" min="2" max="12" value="2"></div><div class="r"><span>Cut</span><select id="splitAx"><option value="v">Vertical seams (side by side)</option><option value="h">Horizontal seams (stacked)</option></select></div><button class="btn sm pri" data-sa="split">Split</button>`}
    return h}
@@ -882,7 +883,7 @@ const ago=t=>{if(!t)return'—';const m=(Date.now()-t)/6e4;return m<60?Math.roun
 const docThick=j=>{const x=(j.slabs||[]).map(slabOf).find(Boolean);return x&&x.th||'—'};
 const thk=(p,j)=>p.th||docThick(j);
 const jt=j=>`#${j.num} · ${j.customer.address||j.customer.name||'(no address)'}${j.area&&j.area!=='Main area'?' — '+j.area:''}`;
-const EDGE_INSTR={polished:'Full polish the edge',miter:'Mitered edge — polish and keep the 45° corner sharp',wall:'Wall edge — leave unpolished',splash:'Backsplash — polish top and exposed ends',waterfall:'Waterfall — polish exposed edge and the mitered return',bullnose:'Profile edge — run the profile, then polish',seam:'Seam edge — flat polish, keep perfectly square'};
+const EDGE_INSTR={plain:'Original line — no edge work assigned yet',polished:'Full polish the edge',miter:'Mitered edge — polish and keep the 45° corner sharp',wall:'Not polished — leave the edge raw',splash:'Backsplash — polish top and exposed ends',waterfall:'Waterfall — polish exposed edge and the mitered return',bullnose:'Profile edge — run the profile, then polish',seam:'Seam edge — flat polish, keep perfectly square'};
 const ISSUE={measurement:{n:'Measurement / template problem',to:'template'},programming:{n:'Programming / layout problem',to:'program'},cutting:{n:'Cutting — wrong size or chip',to:'cut'},polishing:{n:'Polish / edge finish problem',to:'polish'},sales:{n:'Sales — wrong item, change order, customer request',to:'sales'},damage:{n:'Damage / other — manager decides',to:'manager'}};
 const TO_N={template:'Templator',program:'Programmer',cut:'Table operator',polish:'Polisher',sales:'Salesman',manager:'Manager'};
 const STAGE_N={template:'Templating',program:'Programming',cut:'Cutting',polish:'Polishing',install:'Install',done:'Done'};
@@ -958,7 +959,7 @@ function pgPolJob(){
  <div class="g2"><div class="card"><h2>Sketch — pieces numbered</h2>${svgFull(j.sketch,0,{labels,fills})}<p class="small muted">Green = polished.</p></div>
  <div class="card"><h2>Edge instructions (color coded)</h2>${used.map(e=>`<div class="item" style="cursor:default;border-left:8px solid ${EDGE[e].c}"><div><b style="color:${EDGE[e].c}">${EDGE[e].n}</b><div class="small">${EDGE_INSTR[e]}</div></div></div>`).join('')}${j.notes||j.prog.instr?`<a href="#" class="muted" style="font-size:10px" data-act="polNotes">see notes</a>`:''}</div></div>
  ${ps.map((p,k)=>{const done=P.pieces[p.id];return `<div class="card" style="${done?'opacity:.65':p===next?'border:2px solid var(--acc)':''}"><div class="row sb"><h2>${k+1}/${N} · ${esc(p.name)} <span class="muted small">${dimsOf(p)} · ${esc(thk(p,j))} thick · ${fmt(area(p.pts)/144)} sf</span></h2>${done?`<span class="badge b-ok">Done ${ago(done)} ago</span>`:p===next?'<span class="badge b-warn">▶ Next in queue</span>':''}</div>
-  <div class="row" style="align-items:flex-start;gap:16px"><div style="width:150px" class="lbl" >${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:220px">${p.pts.map((a,i)=>{const t=p.edges[i]||'polished';return `<div class="small" style="margin:3px 0"><i class="dot" style="background:${EDGE[t].c}"></i><b>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</b> · ${EDGE[t].n} — ${EDGE_INSTR[t]}</div>`}).join('')}</div>
+  <div class="row" style="align-items:flex-start;gap:16px"><div style="width:150px" class="lbl" >${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:220px">${p.pts.map((a,i)=>{const t=p.edges[i]||'plain';return `<div class="small" style="margin:3px 0"><i class="dot" style="background:${EDGE[t].c}"></i><b>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</b> · ${EDGE[t].n} — ${EDGE_INSTR[t]}</div>`}).join('')}</div>
   <div>${done?`<button class="btn sm" data-act="polUndo" data-id="${p.id}">Undo</button>`:`<button class="btn ok" data-act="polDone" data-id="${p.id}">✔ Done</button>`}</div></div></div>`}).join('')}
  ${allDone?`<div class="card"><h2>Final check</h2><p class="small muted">Measure each piece and confirm it matches the drawing.</p>${ps.map((p,k)=>`<label class="chk"><input type="checkbox" data-f="j.pol.meas.${p.id}" data-re="1" ${P.meas[p.id]?'checked':''}><span>${k+1}/${N} ${esc(p.name)} measured — ${dimsOf(p)} matches</span></label>`).join('')}
  <label class="f" style="margin-top:10px">Notes</label><textarea data-f="j.pol.notes">${esc(P.notes)}</textarea><label class="f" style="margin-top:8px">Issues / problems found</label><textarea data-f="j.pol.issues">${esc(P.issues)}</textarea>
@@ -1284,7 +1285,7 @@ function inPoly(pt,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i+
 function clipPoly(pts,edges,axis,c,low){
  const inside=p=>low?p[axis]<=c+1e-9:p[axis]>=c-1e-9,out=[],oe=[],n=pts.length;
  const X=(a,b)=>{const t=(c-a[axis])/(b[axis]-a[axis]),r=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];r[axis]=c;return r};
- for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],t=edges[i]||'polished',ia=inside(a),ib=inside(b);
+ for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],t=edges[i]||'plain',ia=inside(a),ib=inside(b);
   if(ia&&ib){out.push(a);oe.push(t)}else if(ia&&!ib){const x=X(a,b);out.push(a);oe.push(t);out.push(x);oe.push('seam')}else if(!ia&&ib){const x=X(a,b);out.push(x);oe.push(t)}}
  let P=out.map(p=>[Math.round(p[0]*100)/100,Math.round(p[1]*100)/100]),E=oe.slice();
  for(let i=0;i<P.length;){const q=P[(i+1)%P.length];if(P.length>1&&Math.abs(P[i][0]-q[0])<1e-6&&Math.abs(P[i][1]-q[1])<1e-6){P.splice(i,1);E.splice(i,1)}else i++}
@@ -1482,7 +1483,7 @@ setInterval(()=>{if(srv.ok&&!document.hidden)pull(false)},20000);
 /* ====== WINDOW ONE: department / person rail ====== */
 const RICON={sales1:'🧑‍💼',sales2:'🧑‍💼',sales3:'🧑‍💼',bookkeeper:'🧾',receiver:'📥',templator:'📐',programmer:'💻',operator:'🪚',polisher:'✨',installer:'🚚',salesmgr:'📈',shopmgr:'🏭',manager:'👑'};
 function tasksFor(r){const o=S.role;S.role=r;try{return myTasks().filter(t=>t.lvl!=='info').length}catch(e){return 0}finally{S.role=o}}
-function deptRail(){return `<nav class="dept"><div class="dh">Who’s working?</div>${ROLES.map(r=>{const c=tasksFor(r.id);return `<button class="drole ${r.id===S.role?'on':''}" data-act="setRole" data-r="${r.id}"><span class="ic">${RICON[r.id]||'👤'}</span><span class="dn">${esc(r.n.replace(' (sees everything)','').replace(' (slab scan-in)',''))}</span>${c?`<i class="ct">${c}</i>`:''}</button>`}).join('')}</nav>`}
+function deptRail(){return `<nav class="dept"><div class="dh">Who’s working?</div>${(typeof rolesShown==='function'?rolesShown():ROLES).map(r=>{const c=tasksFor(r.id);return `<button class="drole ${r.id===S.role?'on':''}" data-act="setRole" data-r="${r.id}"><span class="ic">${RICON[r.id]||'👤'}</span><span class="dn">${esc(r.n.replace(' (sees everything)','').replace(' (slab scan-in)',''))}</span>${c?`<i class="ct">${c}</i>`:''}</button>`}).join('')}</nav>`}
 A.setRole=d=>{S.role=d.r;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()};
 {const st=document.createElement('style');st.textContent=`.app4{display:grid;grid-template-columns:176px minmax(0,1fr)}.dept{background:#102621;color:#e7e5e4;overflow:auto;height:calc(100vh - var(--hh,58px));padding:10px 8px;display:flex;flex-direction:column;gap:4px}.dept .dh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e;padding:4px 8px 6px}.drole{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;font:600 13px system-ui;cursor:pointer}.drole:hover{background:#292524}.drole.on{background:var(--acc);color:#fff}.drole .ic{font-size:16px}.drole .ct{margin-left:auto;background:#fde4d6;color:#9a3412;font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px}header select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}header label.small{font-size:0}@media(max-width:900px){.app4{display:block}.dept{height:auto;flex-direction:row;overflow-x:auto}.drole{white-space:nowrap}}`;document.head.appendChild(st)}
 {const _r=render;render=function(){_r();const sh=$('#app .shell');if(sh&&!$('#app .app4')){const w=document.createElement('div');w.className='app4';sh.parentNode.insertBefore(w,sh);w.innerHTML=deptRail();w.appendChild(sh)}}}
@@ -1666,23 +1667,45 @@ document.addEventListener('toggle',e=>{
 
 /* ====== LOGIN: choose role + password (any password works for now) · owner sees everything ====== */
 const LOGKEY='slabstone-login';
-const loginRole=()=>{try{const r=localStorage.getItem(LOGKEY);return ROLES.some(x=>x.id===r)?r:null}catch(e){return null}};
-const isOwner=()=>loginRole()==='manager';
+const loginInfo=()=>{try{const raw=localStorage.getItem(LOGKEY);if(!raw)return null;let o;try{o=JSON.parse(raw)}catch(e){o=raw}if(typeof o==='string')o={roles:[o],active:o};o.roles=(o.roles||[]).filter(r=>ROLES.some(x=>x.id===r));if(!o.roles.length)return null;if(!o.roles.includes(o.active))o.active=o.roles[0];return o}catch(e){return null}};
+const loginRole=()=>{const o=loginInfo();return o?o.active:null};
+const isOwner=()=>{const o=loginInfo();return !!o&&o.roles.includes('manager')};
+const rolesShown=()=>{const o=loginInfo();return !o?[]:isOwner()?ROLES:ROLES.filter(r=>o.roles.includes(r.id))};
+const setActive=r=>{const o=loginInfo();if(o&&o.roles.includes(r)){o.active=r;try{localStorage.setItem(LOGKEY,JSON.stringify(o))}catch(e){}}};
 {const st=document.createElement('style');st.textContent=`.lg{min-height:100vh;background:linear-gradient(160deg,#0f2a25,#17302b 55%,#1f4a40);display:flex;align-items:center;justify-content:center;padding:20px}.lgc{background:#fff;border-radius:18px;max-width:640px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.lgc h1{margin:0;letter-spacing:.14em;font-size:22px;color:#14302b}.lgc .sub{margin:4px 0 18px;color:#5b6f69}.lgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:16px}.lgr button{display:flex;align-items:center;gap:8px;border:1px solid #d7e0db;background:#fff;border-radius:12px;padding:10px 12px;font:600 13.5px system-ui;color:#14302b;cursor:pointer;text-align:left}.lgr button:hover{border-color:#176b5b}.lgr button.on{background:#dcebe3;border-color:#176b5b}.lgr button.own{grid-column:1/-1;background:#14302b;color:#fff}.lgr button.own.on{background:#176b5b}.lgc .err{color:#b91c1c;font-size:13px;min-height:18px}`;document.head.appendChild(st)}
-function loginScreen(){const sel=U.lg&&U.lg.role||'';
- $('#app').innerHTML=`<div class="lg"><div class="lgc"><h1>SLABSTONE</h1><p class="sub">Shop floor · sign in</p><div class="small muted" style="margin-bottom:6px">Who are you?</div>
- <div class="lgr">${ROLES.filter(r=>r.id!=='manager').map(r=>`<button class="${sel===r.id?'on':''}" data-act="lgPick" data-r="${r.id}"><span>${RICON[r.id]||'👤'}</span>${esc(r.n.replace(' (slab scan-in)',''))}</button>`).join('')}<button class="own ${sel==='manager'?'on':''}" data-act="lgPick" data-r="manager"><span>${RICON.manager}</span>Owner / Boss — sees everything</button></div>
+function loginScreen(){const selA=(U.lg&&U.lg.roles)||[],sel=selA[0]||'',has=id=>selA.includes(id),nm=id=>ROLES.find(r=>r.id===id).n.replace(' (sees everything)','').replace(' (slab scan-in)','');
+ $('#app').innerHTML=`<div class="lg"><div class="lgc"><h1>SLABSTONE</h1><p class="sub">Shop floor · sign in</p><div class="small muted" style="margin-bottom:6px">Who are you? <b>Pick one or more roles</b> — you can switch between them after signing in.</div>
+ <div class="lgr">${ROLES.filter(r=>r.id!=='manager').map(r=>`<button class="${has(r.id)?'on':''}" data-act="lgPick" data-r="${r.id}"><span>${RICON[r.id]||'👤'}</span>${esc(r.n.replace(' (slab scan-in)',''))}</button>`).join('')}<button class="own ${has('manager')?'on':''}" data-act="lgPick" data-r="manager"><span>${RICON.manager}</span>Owner / Boss — sees everything</button></div>
  <label class="f">Password</label><input id="lg-pw" type="password" placeholder="Any password works for now" autocomplete="off" value="${esc((U.lg&&U.lg.pw)||'')}"><div class="err" id="lg-err"></div>
- <button class="btn pri" style="width:100%;padding:12px;font-size:15px" data-act="lgGo">Sign in${sel?' as '+esc(ROLES.find(r=>r.id===sel).n.replace(' (sees everything)','')):''}</button></div></div>`;const p=$('#lg-pw');if(p&&sel)p.focus()}
-Object.assign(A,{lgPick:d=>{const pw=($('#lg-pw')||{}).value||'';U.lg={role:d.r,pw};loginScreen()},
- lgGo:()=>{const pw=($('#lg-pw')||{}).value||'',r=U.lg&&U.lg.role;if(!r){$('#lg-err').textContent='Choose who you are first.';return}if(!pw.trim()){$('#lg-err').textContent='Enter a password.';return}
-  try{localStorage.setItem(LOGKEY,r)}catch(e){}U.lg=null;S.role=r;U.id=null;U.page=role().nav[0];if(r==='receiver')U.tab='recv';save();render()},
+ <button class="btn pri" style="width:100%;padding:12px;font-size:15px" data-act="lgGo">Sign in${selA.length?' as '+selA.map(id=>esc(nm(id))).join(' + '):''}</button></div></div>`;const p=$('#lg-pw');if(p&&sel)p.focus()}
+Object.assign(A,{lgPick:d=>{const pw=($('#lg-pw')||{}).value||'',a=((U.lg&&U.lg.roles)||[]).slice(),i=a.indexOf(d.r);if(i>=0)a.splice(i,1);else a.push(d.r);U.lg={roles:a,pw};loginScreen()},
+ lgGo:()=>{const pw=($('#lg-pw')||{}).value||'';const rs=(U.lg&&U.lg.roles)||[],r=rs[0];if(!r){$('#lg-err').textContent='Choose who you are first.';return}if(!pw.trim()){$('#lg-err').textContent='Enter a password.';return}
+  try{localStorage.setItem(LOGKEY,JSON.stringify({roles:rs,active:r}))}catch(e){}U.lg=null;S.role=r;U.id=null;U.page=role().nav[0];if(r==='receiver')U.tab='recv';save();render()},
  logout:()=>{try{localStorage.removeItem(LOGKEY)}catch(e){}U.lg=null;U.id=null;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lg-pw')A.lgGo()});
-{const _sr=A.setRole;A.setRole=function(d){if(!isOwner())return;return _sr.apply(this,arguments)}}
-{const _r=render;render=function(){const lr=loginRole();if(!lr){loginScreen();return}if(S.role!==lr&&lr!=='manager'){S.role=lr}
-  _r();if(!isOwner()){const rail=$('#app .dept');if(rail)rail.remove();const w=$('#app .app4');if(w)w.style.gridTemplateColumns='1fr'}
-  const hd=$('#app header');if(hd&&!$('#lgout')){const b=document.createElement('button');b.id='lgout';b.className='btn sm';b.dataset.act='logout';b.textContent='Log out · '+(ROLES.find(r=>r.id===lr)||{n:''}).n.replace(' (sees everything)','');hd.appendChild(b)}}}
+{const _sr=A.setRole;A.setRole=function(d){if(!rolesShown().some(r=>r.id===d.r))return;setActive(d.r);return _sr.apply(this,arguments)}}
+{const _r=render;render=function(){const lr=loginRole();if(!lr){loginScreen();return}if(S.role!==lr&&!isOwner()){S.role=lr}
+  _r();if(rolesShown().length<2){const rail=$('#app .dept');if(rail)rail.remove();const w=$('#app .app4');if(w)w.style.gridTemplateColumns='1fr'}
+  const hd=$('#app header');if(hd&&!$('#lgout')){const b=document.createElement('button');b.id='lgout';b.className='btn sm';b.dataset.act='logout';b.textContent='Log out · '+rolesShown().filter((r,i,a)=>isOwner()?r.id==='manager':true).map(r=>r.n.replace(' (sees everything)','').replace(' (slab scan-in)','')).join(' + ');hd.appendChild(b)}}}
+
+/* ====== GLOBAL SEARCH BAR (header) ====== */
+{const st=document.createElement('style');st.textContent=`#gsearch{position:fixed;z-index:40;top:12px;left:230px;width:min(440px,calc(100vw - 560px))}#gsearch input{width:100%;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;padding:8px 14px 8px 34px;font:14px system-ui;outline:0}#gsearch input::placeholder{color:#b7cdc5}#gsearch input:focus{background:#fff;color:#14302b;border-color:#fff}#gsearch .gi{position:absolute;left:12px;top:7px;font-size:14px;pointer-events:none}#gsres{position:absolute;top:42px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.28);max-height:70vh;overflow:auto;display:none;color:var(--ink)}#gsres .gh{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6b7f78;font-weight:700;padding:10px 14px 4px}#gsres .gr{display:flex;gap:10px;align-items:center;padding:8px 14px;cursor:pointer}#gsres .gr:hover,#gsres .gr.on{background:#e8f0ec}#gsres .gr small{color:#5b6f69;display:block}#gsres .gn{padding:14px;color:#5b6f69}@media(max-width:900px){#gsearch{position:static;margin:8px;width:auto}}`;document.head.appendChild(st);
+ const w=document.createElement('div');w.id='gsearch';w.innerHTML='<span class="gi">🔍</span><input id="gsin" placeholder="Search quotes, jobs, clients, slabs…" autocomplete="off"><div id="gsres"></div>';document.body.appendChild(w)}
+let GSR=[];
+const STG_PAGE={template:'tpl',program:'prog',cut:'cut',polish:'pol',install:'inst'};
+function gsFind(q){q=q.trim().toLowerCase();if(!q)return[];const nav=role().nav,R=[],has=(...a)=>a.join(' ').toLowerCase().includes(q);
+ if(nav.includes('quotes')){visibleQuotes().filter(x=>has('#'+x.num,x.num,x.customer.name,x.customer.address,x.customer.phone,x.customer.email,x.customer.company,areaOf(x))).slice(0,8).forEach(x=>R.push({g:'Quotes',t:`#${x.num} · ${x.customer.address||'no address'}`,s:`${x.customer.name||''} · ${areaOf(x)} · ${QSTAT[x.status]}`,go:()=>go('quotes',x.id)}))}
+ S.jobs.filter(j=>(seeAll()||isMgr()||!/^sales\d/.test(S.role)||j.owner===S.role)&&has('#'+j.num,j.num,jt(j),(j.customer||{}).name,(j.customer||{}).phone)).slice(0,8).forEach(j=>{const pg=STG_PAGE[j.stage],ok=pg&&nav.includes(pg),pay=nav.includes('pay');R.push({g:'Jobs',t:jt(j),s:`${STAGE_N[j.stage]||j.stage} · ${(j.customer||{}).name||''}${ok||pay?'':' · not at your station'}`,go:ok?()=>go(pg,j.id):pay?()=>go('pay'):nav.includes('quotes')?()=>{const qq=S.quotes.find(x=>x.id===j.qid||x.num===j.num);qq?go('quotes',qq.id):toast('Open from the quotes list')}:()=>toast('This job is at '+(STAGE_N[j.stage]||j.stage))})});
+ if(nav.includes('quotes')){nqClients().filter(c=>has(c.name,c.address,c.phone,c.email,c.company)).slice(0,5).forEach(c=>R.push({g:'Clients',t:c.name||c.address,s:`${c.address} · ${c.areas.length} area(s) · ${c.phone||''}`,go:()=>{const x=visibleQuotes().find(z=>qpid(z)===c.pid);x?go('quotes',x.id):0}}))}
+ if(nav.includes('inv')){S.slabs.filter(s=>s.status!=='used'&&has(s.id,s.mat,s.type,s.loc,s.res)).slice(0,6).forEach(s=>R.push({g:'Slabs',t:`${s.id} · ${s.mat}`,s:`${s.type||''} ${s.w}×${s.h} · ${s.status}${s.loc?' · '+s.loc:''}`,go:()=>{U.tab=s.rem?'rem':'slabs';U.sf2=q;go('inv')}}))}
+ return R}
+function gsShow(){const v=$('#gsin').value,res=$('#gsres');GSR=gsFind(v);if(!v.trim()){res.style.display='none';return}
+ let last='';res.innerHTML=GSR.length?GSR.map((r,i)=>(r.g!==last?(last=r.g,`<div class="gh">${r.g}</div>`):'')+`<div class="gr" data-act="gsGo" data-i="${i}"><div><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div></div>`).join(''):'<div class="gn">No matches for “'+esc(v)+'”.</div>';res.style.display='block'}
+document.addEventListener('input',e=>{if(e.target.id==='gsin')gsShow()});
+document.addEventListener('keydown',e=>{if(e.target.id!=='gsin')return;if(e.key==='Enter'&&GSR[0])A.gsGo({i:0});if(e.key==='Escape'){e.target.value='';gsShow();e.target.blur()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#gsearch')){const r=$('#gsres');if(r)r.style.display='none'}});
+A.gsGo=d=>{const r=GSR[+d.i];if(!r)return;$('#gsres').style.display='none';$('#gsin').value='';GSR=[];U.nq=null;U.id=null;r.go()};
+{const _r=render;render=function(){_r();const g=$('#gsearch');if(g){g.style.display=loginRole()?'':'none';const h=$('#app header');if(h){g.style.top=Math.max(8,(h.offsetHeight-38)/2)+'px'}}}}
 
 load();render();restoreModal();startShopIcons();pull(true);
 </script>
