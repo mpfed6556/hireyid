@@ -44,6 +44,11 @@ td input,td select{padding:5px 7px}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.photos .ph{position:relative}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
 .photos .ph button{position:absolute;top:4px;right:4px}
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:600}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* dashboards */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;color:var(--mut)}
+.hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.hl{width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht{flex:1;background:#f0ebe1;border-radius:6px;height:14px}.ht div{height:100%;border-radius:6px}.hv{width:80px;text-align:right;flex:none;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal .d{min-height:92px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:11px;min-width:0}.cal .d.today{border-color:var(--acc);border-width:2px}.cal .ev{background:#f5f1ea;border-radius:4px;padding:1px 4px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal .ev.j{background:#dbeafe}.cal .ev.t{background:#fef3c7}.cal .h{font-weight:700;text-align:center;color:var(--mut);font-size:12px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;overflow:auto}.col{background:#efe9dd;border-radius:10px;padding:8px;min-height:80px}.col h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--mut)}.col .jc{background:#fff;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px;border:1px solid var(--line)}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(28,25,23,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
 .mdl{background:#fff;border-radius:14px;width:min(720px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}.mdl.wide{width:min(1100px,100%)}
@@ -88,10 +93,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const EDGE={polished:{n:'Polished',c:'#2563eb'},miter:{n:'Mitered',c:'#dc2626'},wall:{n:'Wall / unfinished',c:'#6b7280'},splash:{n:'Backsplash',c:'#16a34a'},waterfall:{n:'Waterfall',c:'#9333ea'},bullnose:{n:'Bullnose / ogee',c:'#f59e0b'},seam:{n:'Seam',c:'#0891b2'}};
 const CUT={sink:{n:'Sink',w:30,h:18,c:'#0ea5e9'},cooktop:{n:'Cooktop',w:30,h:21,c:'#f97316'},garbage:{n:'Garbage',w:12,h:12,c:'#84cc16'},faucet:{n:'Faucet hole',w:1.5,h:1.5,c:'#a855f7',round:1},outlet:{n:'Outlet',w:4,h:3,c:'#eab308'},other:{n:'Other cutout',w:12,h:12,c:'#64748b'}};
 const ROLES=[
- {id:'sales1',n:'Salesman 1',nav:['quotes','inv']},{id:'sales2',n:'Salesman 2',nav:['quotes','inv']},{id:'sales3',n:'Salesman 3',nav:['quotes','inv']},
+ {id:'sales1',n:'Salesman 1',nav:['quotes','pay','issues','inv']},{id:'sales2',n:'Salesman 2',nav:['quotes','pay','issues','inv']},{id:'sales3',n:'Salesman 3',nav:['quotes','pay','issues','inv']},
+ {id:'bookkeeper',n:'Bookkeeper',nav:['pay','inv']},
+ {id:'receiver',n:'Receiving (slab scan-in)',nav:['inv']},
  {id:'templator',n:'Templator',nav:['tpl','inv']},{id:'programmer',n:'Programmer',nav:['prog','inv']},{id:'operator',n:'Table operator',nav:['cut','inv']},
- {id:'manager',n:'Manager (sees everything)',nav:['quotes','tpl','prog','cut','inv']}];
-const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',inv:'Inventory & Receiving'};
+ {id:'polisher',n:'Polisher / finisher',nav:['pol','inv']},{id:'installer',n:'Installer',nav:['inst','van','inv']},
+ {id:'salesmgr',n:'Sales manager',nav:['dsales','quotes','pay','issues','inv']},
+ {id:'shopmgr',n:'Shop manager',nav:['dshop','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
+ {id:'manager',n:'Owner (sees everything)',nav:['dsales','dshop','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
+const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',van:'Van checklist',inv:'Inventory & Receiving'};
 const QSTAT={draft:'Draft',sent:'Quote sent',deposit_requested:'Deposit requested',deposit_paid:'Deposit received',job:'Sent to templating'};
 
 /* ============ state ============ */
@@ -107,9 +117,15 @@ function seed(){
    {id:uid(),name:'Quartz – Premium',cat:'Quartz',unit:'sqft',price:89},{id:uid(),name:'Quartzite',cat:'Quartzite',unit:'sqft',price:105},{id:uid(),name:'Marble',cat:'Marble',unit:'sqft',price:98},
    {id:uid(),name:'Undermount sink cutout',cat:'Fabrication',unit:'each',price:175},{id:uid(),name:'Cooktop cutout',cat:'Fabrication',unit:'each',price:125},{id:uid(),name:'Mitered edge',cat:'Fabrication',unit:'lf',price:28},
    {id:uid(),name:'Waterfall edge',cat:'Fabrication',unit:'lf',price:60},{id:uid(),name:'Ogee / bullnose edge',cat:'Fabrication',unit:'lf',price:22},{id:uid(),name:'Installation',cat:'Service',unit:'sqft',price:15}],
-  quotes:[],jobs:[],outbox:[]};
+  quotes:[],jobs:[],outbox:[],issues:[],lost:[],shop:[],
+  items:[...[['Kohler undermount sink 33" double','Sinks',3,1],['Blanco 30" single sink','Sinks',2,1],['Delta pull-down faucet – chrome','Faucets',4,2],['Bosch 30" induction cooktop','Cooktops',1,1],['L-brackets (pack of 10)','Hardware',10,4],['Silicone – clear','Hardware',6,3],['Epoxy kit','Hardware',5,2]].map(([name,cat,qty,min])=>({id:uid(),name,cat,qty,min})),
+   ...[['Paper towels (roll)','Supplies',12,6],['Trash bags (box)','Supplies',3,2],['Dust masks (box)','Supplies',2,2],['Hand soap','Supplies',2,1],['Polishing pads (set)','Supplies',4,2],['Saw blades','Supplies',2,1]].map(([name,cat,qty,min])=>({id:uid(),name,cat,qty,min}))],
+  van:{lastCheck:null,log:[],items:[['Suction cup lifters (pair)',4,2,0],['Shims (bag)',3,1,0],['Silicone – clear',4,2,0],['Epoxy kit',2,1,0],['Blue tape (roll)',3,2,0],['Moving blankets',8,6,0],['Drill',1,1,'T-101'],['6 ft level',1,1,'T-102'],['Laser level',1,1,'T-103'],['Caulk gun',2,1,'T-104'],['Wet-polisher',1,1,'T-105'],['Clamps (set)',1,1,'T-106']].map(([name,have,min,code])=>({id:uid(),name,have,min,tool:!!code,code:code||'',out:null,lost:false}))},
+  tasks:[['Sweep saw & work areas','Shop','daily'],['Clean polishing station','Shop','daily'],['Empty office trash cans','Office','daily'],['Restock paper towels & soap','Office','daily'],['Check water pump / recycling tank','Shop','daily'],
+   ['Review shopping list & order supplies','Office','weekly',1],['Empty dumpster','Shop','weekly',2],['Vacuum office floors','Office','weekly',4],['Shop wash-down','Shop','weekly',5],['Truck / van tool check','Truck','weekly',5],
+   ['Replace air & water filters','Shop','monthly',null,1],['Fire extinguisher & first-aid check','Safety','monthly',null,1],['Lube saw bridge & rails','Shop','monthly',null,15],['Deep-clean restrooms & kitchen','Office','monthly',null,28]].map(([name,area,freq,dow,dom])=>({id:uid(),name,area,freq,dow:dow??1,dom:dom||1,lastDone:null})),tlog:[]};
 }
-function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed();S.outbox=S.outbox||[]}catch(e){S=seed();U.mem=true}}
+function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed();const d=seed();for(const k in d)if(S[k]===undefined)S[k]=d[k]}catch(e){S=seed();U.mem=true}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Browser storage is full — delete some photos.')}}
 const role=()=>ROLES.find(r=>r.id===S.role);
 const getQuote=id=>S.quotes.find(q=>q.id===id), getJob=id=>S.jobs.find(j=>j.id===id), slabOf=id=>S.slabs.find(s=>s.id===id);
@@ -130,9 +146,9 @@ const emptySketch=()=>({pieces:[],cutouts:[]});
 function newRect(sk,x,y,w,h,edges){return{id:uid(),name:nextName(sk),rect:true,pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],edges:edges||['polished','polished','polished','polished']}}
 
 /* ============ sketch drawing (shared by editor, static views, labels) ============ */
-function drawSketch(sk,fs,sel){
+function drawSketch(sk,fs,sel,x){x=x||{};
  let h='';
- for(const p of sk.pieces)h+=`<polygon data-k="piece" data-id="${p.id}" points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="${p.id===sel?'#f3d9b1':'#e9e2d6'}"/>`;
+ for(const p of sk.pieces)h+=`<polygon data-k="piece" data-id="${p.id}" points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="${x.fills&&x.fills[p.id]||(p.id===sel?'#f3d9b1':'#e9e2d6')}"/>`;
  for(const c of sk.cutouts){const T=CUT[c.type]||CUT.other,s=c.id===sel;
   const shape=T.round?`<circle cx="${c.x+c.w/2}" cy="${c.y+c.h/2}" r="${Math.max(c.w,c.h)/2}" fill="${T.c}66" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`
    :`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="1.5" fill="${T.c}44" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`;
@@ -143,15 +159,15 @@ function drawSketch(sk,fs,sel){
    h+=`<line data-k="edge" data-id="${p.id}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
    const L=dist(a,b);if(L>=fs*2){let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;if(nx*(mx-cn[0])+ny*(my-cn[1])<0){nx=-nx;ny=-ny}
     h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fmt(L)}"</text>`}}
-  h+=`<text x="${cn[0]}" y="${cn[1]-fs*.2}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#57534e" pointer-events="none">${esc(p.name)}</text><text x="${cn[0]}" y="${cn[1]+fs*.9}" font-size="${fs*.75}" text-anchor="middle" fill="#78716c" pointer-events="none">${fmt(area(p.pts)/144)} sf</text>`;
+  h+=`<text x="${cn[0]}" y="${cn[1]-fs*.2}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#57534e" pointer-events="none">${esc(x.labels&&x.labels[p.id]||p.name)}</text><text x="${cn[0]}" y="${cn[1]+fs*.9}" font-size="${fs*.75}" text-anchor="middle" fill="#78716c" pointer-events="none">${fmt(area(p.pts)/144)} sf</text>`;
   if(p.id===sel)p.pts.forEach((q,i)=>h+=`<circle data-k="vtx" data-id="${p.id}" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${fs*.5}" fill="#fff" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`)}
  return h;
 }
-function svgFull(sk,minFs){
+function svgFull(sk,minFs,x){
  const pts=[];sk.pieces.forEach(p=>pts.push(...p.pts));sk.cutouts.forEach(c=>pts.push([c.x,c.y],[c.x+c.w,c.y+c.h]));
  if(!pts.length)return '<div class="muted small">No drawing.</div>';
  const b=bbox(pts),pad=Math.max(b.w,b.h)*.1+6,fs=Math.max(Math.max(b.w,b.h)/40,minFs||0);
- return `<svg viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}" style="width:100%;max-height:420px;background:#fdfcf9;border:1px solid var(--line);border-radius:10px">${drawSketch(sk,fs,null)}</svg>`;
+ return `<svg viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}" style="width:100%;max-height:420px;background:#fdfcf9;border:1px solid var(--line);border-radius:10px">${drawSketch(sk,fs,null,x)}</svg>`;
 }
 function miniPiece(p,cutouts){
  const b=bbox(p.pts),cs=cutouts.filter(c=>c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h);
@@ -291,59 +307,62 @@ function go(page,id){U.page=page;U.id=id||null;render();scrollTo(0,0)}
 function header(){
  const r=role();
  return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav>${r.nav.map(n=>`<button class="${U.page===n?'on':''}" data-act="nav" data-p="${n}">${NAV[n]}</button>`).join('')}</nav>
- <label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
+ ${['manager','shopmgr','salesmgr'].includes(S.role)?`<button class="btn sm" data-act="showAlerts">🔔 ${alerts().length}</button>`:''}<label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
 }
 function render(){
  if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
  const P=U.page;let m='';
- if(P==='quotes')m=U.id?pgQuote():pgQuotes();else if(P==='tpl')m=U.id?pgTplJob():pgTplList();else if(P==='prog')m=U.id?pgProgJob():pgProgList();
- else if(P==='cut')m=U.id?pgCutJob():pgCutList();else m=pgInv();
+ m=PAGES[P]();
  $('#app').innerHTML=header()+`<main>${m}</main>`;mountAll();refreshLive();
 }
 
 /* ---- manager queue ordering ---- */
-const STK={template:'readyAt',program:'progAt',cut:'cutAt'};
-const qkey=(j,st)=>(j.rank&&j.rank[st]!=null)?j.rank[st]:j[STK[st]];
-const isMgr=()=>S.role==='manager';
+const STK={template:'readyAt',program:'progAt',cut:'cutAt',polish:'polishAt',install:'installAt'};
+const qkey=(j,st)=>(j.rank&&j.rank[st]!=null)?j.rank[st]:(st==='polish'||st==='install'?-1:1)*j[STK[st]];
+const seeAll=()=>['manager','salesmgr'].includes(S.role);
+const isMgr=()=>['manager','shopmgr'].includes(S.role);
 const mvBtns=(st,list,i)=>isMgr()?`<span class="row" style="gap:4px"><button class="btn sm" title="Move up" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i>0?list[i-1].id:''}" ${i?'':'disabled'}>▲</button><button class="btn sm" title="Move down" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i<list.length-1?list[i+1].id:''}" ${i<list.length-1?'':'disabled'}>▼</button></span>`:'';
 /* ============ customer notifications (queued in outbox) ============ */
 const CH={sms:'SMS',whatsapp:'WhatsApp',email:'Email'};
 const NOTE={quote:d=>`your quote #${d.num} is on its way.`,deposit:d=>`we've requested the deposit for job #${d.num}.`,template:d=>`your job #${d.num} is confirmed and waiting for our templator to schedule a template.`,
- templated:d=>`your template is done for job #${d.num}. Next we program the cut.`,programmed:d=>`your job #${d.num} is programmed and in line to be cut.`,done:d=>`your job #${d.num} has been cut. We'll be in touch about delivery/install.`};
-function notify(d,ev){
+ templated:d=>`your template is done for job #${d.num}. Next we program the cut.`,programmed:d=>`your job #${d.num} is programmed and in line to be cut.`,done:d=>`your job #${d.num} has been cut. We'll be in touch about delivery/install.`,
+ priceChange:(d,x)=>`the final slab price for quote #${d.num} came back ${x>0?'higher':'lower'} by ${money(Math.abs(x))}, so we updated your quote. New total: ${money(qTotal(d))}. Please reply to confirm.`,
+ depositRecv:d=>`we received your deposit for job #${d.num} — thank you! We'll schedule your template.`,paid:d=>`we received payment for job #${d.num} — thank you! Installation will be scheduled.`,
+ ready:d=>`your countertops for job #${d.num} are finished and ready for installation.`,installed:d=>`your job #${d.num} has been installed. Thank you for choosing Slabstone!`};
+function notify(d,ev,x){
  const c=d.customer,ch=c.pref||'sms',to=ch==='email'?c.email:c.phone;
- S.outbox.push({id:uid(),t:Date.now(),num:d.num,name:c.name,ch,to:to||'(missing contact)',text:`Hi ${c.name||'there'}, this is Slabstone: ${NOTE[ev](d)}`,sent:false});
+ S.outbox.push({id:uid(),t:Date.now(),num:d.num,name:c.name,ch,to:to||'(missing contact)',text:`Hi ${c.name||'there'}, this is Slabstone: ${NOTE[ev](d,x)}`,sent:false});
 }
 /* ============ STATION 1 — QUOTES ============ */
-const visibleQuotes=()=>S.role==='manager'?S.quotes:S.quotes.filter(q=>q.owner===S.role);
+const visibleQuotes=()=>seeAll()?S.quotes:S.quotes.filter(q=>q.owner===S.role);
 const qTotal=q=>q.lines.reduce((a,l)=>a+num(l.qty)*num(l.price),0);
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all';
  const shown=qs.filter(q=>f==='all'||q.status===f);
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${S.role==='manager'?'All salesmen':'Only your quotes are shown here'} · Station 1</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
- ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.name||'(no customer yet)')}</b><div class="small muted">${esc(q.customer.address||'')} ${S.role==='manager'?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
+ ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}</b><div class="small muted">${esc(q.customer.name||'')} ${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
 }
 function newQuote(){
- const q={id:uid(),num:++S.seq.q,owner:S.role==='manager'?'sales1':S.role,status:'draft',created:Date.now(),updated:Date.now(),customer:{name:'',phone:'',email:'',address:'',company:'',pref:'sms'},sketch:emptySketch(),lines:[],slabs:[],notes:'',tplItems:[],dep:{pct:50,amt:0},log:[{t:Date.now(),x:'Quote started'}]};
+ const q={id:uid(),num:++S.seq.q,owner:seeAll()?'sales1':S.role,status:'draft',created:Date.now(),updated:Date.now(),customer:{name:'',phone:'',email:'',address:'',company:'',pref:'sms'},sketch:emptySketch(),lines:[],slabs:[],notes:'',tplItems:[],bring:[],area:'Main area',when:'now',pid:uid(),dep:{pct:50,amt:0},log:[{t:Date.now(),x:'Quote started'}]};
  S.quotes.push(q);save();return q;
 }
 const qlog=(q,x)=>{q.log.push({t:Date.now(),x});q.updated=Date.now()};
 function pgQuote(){
  const q=getQuote(U.id);if(!q){U.id=null;return pgQuotes()}
  const ro=q.status==='job',d=ro?'disabled':'';
- const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div></div>${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div>`:''}).join('');
+ const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${orderBtns(s,ro)}${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div></div>`:''}).join('');
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
  <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
  <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
- <div class="card"><h2>Customer</h2><div class="grid">
-  <div><label class="f">Customer name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
+ ${areasBar(q,ro)}<div class="card"><h2>Address & contact</h2><div class="grid">
+  <div><label class="f">Contact name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
   <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
   <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
-  <div style="grid-column:1/-1"><label class="f">Job site address</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
+  <div style="grid-column:1/-1"><label class="f">Address (this is how the job is named everywhere)</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
  <div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
  <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
- <div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
+ ${priceBanner(q,ro)}${bringCard(q,ro)}<div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
   <table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
   ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table>
   <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>
@@ -374,7 +393,7 @@ function pricePickerModal(){
 function createJob(q){
  const j={id:uid(),num:q.num,qid:q.id,owner:q.owner,stage:'template',readyAt:Date.now(),
   customer:JSON.parse(JSON.stringify(q.customer)),sketch:JSON.parse(JSON.stringify(q.sketch)),lines:JSON.parse(JSON.stringify(q.lines)),notes:q.notes,slabs:[...q.slabs],
-  checklist:genChecklist(q),photos:[],tplNotes:'',prog:{instr:'',slabNotes:{}},cut:{slabs:{}},log:[]};
+  checklist:genChecklist(q),photos:[],tplNotes:'',prog:{instr:'',slabNotes:{}},cut:{slabs:{}},log:[],bring:JSON.parse(JSON.stringify(q.bring||[])),deposit:q.status==='deposit_paid',paid:false,area:q.area||'',pid:q.pid||q.id};
  S.jobs.push(j);return j;
 }
 function genChecklist(q){
@@ -391,13 +410,13 @@ function genChecklist(q){
 }
 function pgTplList(){
  const js=S.jobs.filter(j=>j.stage==='template').sort((a,b)=>qkey(a,'template')-qkey(b,'template'));
- return `<h1>Templating queue</h1><p class="sub">Station 2 · Oldest ready job first${isMgr()?' · manager can reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>{const done=j.checklist.filter(c=>c.done).length;return `<div class="item" data-act="openJob" data-p="tpl" data-id="${j.id}"><div><b>${i===0?'▶ Next up · ':''}#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${esc(j.customer.address)} · ready ${dt(j.readyAt)} · from ${esc(ownerName(j.owner))}</div></div><div class="row">${mvBtns('template',js,i)}<div style="min-width:160px"><div class="small">${done}/${j.checklist.length} checked · ${j.photos.length} photos</div><div class="bar"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div></div></div></div>`}).join(''):'<div class="card muted">No jobs waiting for a template. Jobs appear here when a salesman marks a quote complete.</div>'}`;
+ return `<h1>Templating queue</h1><p class="sub">Station 2 · Oldest ready job first${isMgr()?' · manager can reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>{const done=j.checklist.filter(c=>c.done).length;return `<div class="item ${j.deposit===false?'dim':''}" data-act="openJob" data-p="tpl" data-id="${j.id}"><div><b>${i===0?'▶ Next up · ':''}${esc(jt(j))}</b><div class="small muted">${esc(j.customer.address)} · ready ${dt(j.readyAt)} · from ${esc(ownerName(j.owner))}${j.deposit===false?' · <span class="badge b-warn">Waiting for deposit</span>':''}</div></div><div class="row">${mvBtns('template',js,i)}<div style="min-width:160px"><div class="small">${done}/${j.checklist.length} checked · ${j.photos.length} photos</div><div class="bar"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div></div></div></div>`}).join(''):'<div class="card muted">No jobs waiting for a template. Jobs appear here when a salesman marks a quote complete.</div>'}`;
 }
 function pgTplJob(){
  const j=getJob(U.id);if(!j||j.stage!=='template'){U.id=null;return pgTplList()}
  const done=j.checklist.filter(c=>c.done).length;
- return `<button class="btn sm" data-act="nav" data-p="tpl">← Queue</button>
- <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">${esc(j.customer.address)} · ${esc(j.customer.phone)} · salesman: ${esc(ownerName(j.owner))}</p></div><div class="row"><button class="btn" data-act="compare">⇆ Compare photos with salesman info</button><button class="btn pri" data-act="completeTpl">✔ Template complete → Programming</button></div></div>
+ return `<button class="btn sm" data-act="nav" data-p="tpl">← Queue</button>${returnBanner(j)}
+ <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">${esc(j.customer.address)} · ${esc(j.customer.phone)} · salesman: ${esc(ownerName(j.owner))}</p></div><div class="row"><button class="btn" data-act="compare">⇆ Compare photos with salesman info</button><button class="btn pri" data-act="completeTpl">✔ Template complete → Programming</button></div></div>
  <div class="g2"><div>
   <div class="card"><div class="row sb"><h2>Checklist</h2><span class="muted small">${done}/${j.checklist.length}</span></div><div class="bar" style="margin-bottom:8px"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div>
    ${j.checklist.map((c,i)=>`<label class="chk ${c.done?'done':''}"><input type="checkbox" data-f="j.checklist.${i}.done" data-re="1" ${c.done?'checked':''}><span>${esc(c.t)}</span></label>`).join('')}</div>
@@ -417,7 +436,7 @@ function slabState(j){const ss=j.slabs.map(slabOf).filter(Boolean);return{ss,rea
 /* ============ STATION 3 — PROGRAMMING ============ */
 function pgProgList(){
  const js=S.jobs.filter(j=>j.stage==='program').map(j=>({j,r:slabState(j)})).sort((a,b)=>b.r.ready-a.r.ready||qkey(a.j,'program')-qkey(b.j,'program'));
- const jl=js.map(x=>x.j),row=({j,r},i)=>`<div class="item ${r.ready?'':'dim'}" data-act="openJob" data-p="prog" data-id="${j.id}"><div><b>#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${j.sketch.pieces.length} pieces · templated ${dt(j.progAt)}</div><div style="margin-top:4px">${r.ss.map(s=>`<span class="small">${esc(s.id)} </span>${steps(s.status)}`).join('<br>')||'<span class="badge b-bad">No slab assigned</span>'}</div></div><div class="row">${mvBtns('program',jl,i)}${r.ready?'<span class="badge b-ok">Slabs in stock — ready to program</span>':'<span class="badge b-warn">Waiting on slabs</span>'}</div></div>`;
+ const jl=js.map(x=>x.j),row=({j,r},i)=>`<div class="item ${r.ready?'':'dim'}" data-act="openJob" data-p="prog" data-id="${j.id}"><div><b>${esc(jt(j))}</b><div class="small muted">${j.sketch.pieces.length} pieces · templated ${dt(j.progAt)}</div><div style="margin-top:4px">${r.ss.map(s=>`<span class="small">${esc(s.id)} </span>${steps(s.status)}`).join('<br>')||'<span class="badge b-bad">No slab assigned</span>'}</div></div><div class="row">${mvBtns('program',jl,i)}${r.ready?'<span class="badge b-ok">Slabs in stock — ready to program</span>':'<span class="badge b-warn">Waiting on slabs</span>'}</div></div>`;
  return `<h1>Programming queue</h1><p class="sub">Station 3 · Jobs can only be completed once every slab is ordered, arrived and scanned in</p>${js.length?js.map(row).join(''):'<div class="card muted">Nothing here yet. Jobs arrive when the templator finishes.</div>'}`;
 }
 function labelsFor(j){const ps=pieceList(j.sketch),n=ps.length;return ps.map((p,i)=>({p,k:i+1,n}))}
@@ -428,8 +447,8 @@ function pieceTable(j){
 function pgProgJob(){
  const j=getJob(U.id);if(!j||j.stage!=='program'){U.id=null;return pgProgList()}
  const r=slabState(j);
- return `<button class="btn sm" data-act="nav" data-p="prog">← Queue</button>
- <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
+ return `<button class="btn sm" data-act="nav" data-p="prog">← Queue</button>${returnBanner(j)}
+ <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
  ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?'Every slab must be ordered, arrived and scanned in.':'No slab is assigned to this job.'}</div>`}
  <div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
   ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
@@ -440,14 +459,14 @@ function pgProgJob(){
 function printLabels(j){
  const L=labelsFor(j),mats=j.slabs.map(slabOf).filter(Boolean);
  $('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button><span class="small muted">If printing is blocked in this viewer, open the app in a normal browser tab.</span></div>
- <div class="lbls">${L.map(({p,k,n})=>`<div class="lbl"><div class="lh"><div><b>#${j.num} · ${esc(j.customer.name)}</b><br><span class="small">${esc(mats.map(s=>s.mat).join(', '))}</span></div><div class="num">${k}/${n}</div></div>${miniPiece(p,j.sketch.cutouts)}<div><b>${esc(p.name)}</b> · ${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</div><div class="small">${[...new Set(p.edges)].map(e=>`<span style="color:${EDGE[e].c}">■</span> ${EDGE[e].n}`).join(' &nbsp; ')}</div></div>`).join('')}</div>`;
+ <div class="lbls">${L.map(({p,k,n})=>`<div class="lbl"><div class="lh"><div><b>${esc(jt(j))}</b><br><span class="small">${esc(mats.map(s=>s.mat).join(', '))}</span></div><div class="num">${k}/${n}</div></div>${miniPiece(p,j.sketch.cutouts)}<div><b>${esc(p.name)}</b> · ${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</div><div class="small">${[...new Set(p.edges)].map(e=>`<span style="color:${EDGE[e].c}">■</span> ${EDGE[e].n}`).join(' &nbsp; ')}</div></div>`).join('')}</div>`;
  $('#print').style.display='block';
 }
 
 /* ============ STATION 4 — CUTTING TABLE ============ */
 function pgCutList(){
  const js=S.jobs.filter(j=>j.stage==='cut').sort((a,b)=>qkey(a,'cut')-qkey(b,'cut'));
- return `<h1>Cutting table queue</h1><p class="sub">Station 4 · What’s next on the table</p>${js.length?js.map((j,i)=>`<div class="item" data-act="openJob" data-p="cut" data-id="${j.id}"><div><b>${i===0?'▶ On deck · ':''}#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${j.slabs.length} slab(s) · ${j.sketch.pieces.length} pieces · ${esc(j.slabs.map(id=>(slabOf(id)||{}).mat).join(', '))}</div>${j.prog.instr?`<div class="small">📝 ${esc(j.prog.instr)}</div>`:''}</div><div class="row">${mvBtns('cut',js,i)}<span class="muted">${dt(j.cutAt)}</span></div></div>`).join(''):'<div class="card muted">Table is clear.</div>'}`;
+ return `<h1>Cutting table queue</h1><p class="sub">Station 4 · What’s next on the table${isMgr()?' · reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>`<div class="item" data-act="openJob" data-p="cut" data-id="${j.id}"><div><b>${i===0?'▶ On deck · ':''}${esc(jt(j))}</b><div class="small muted">${j.slabs.length} slab(s) · ${j.sketch.pieces.length} pieces · ${esc(j.slabs.map(id=>(slabOf(id)||{}).mat).join(', '))}</div>${j.prog.instr?`<div class="small">📝 ${esc(j.prog.instr)}</div>`:''}</div><div class="row">${mvBtns('cut',js,i)}<span class="muted">${dt(j.cutAt)}</span></div></div>`).join(''):'<div class="card muted">Table is clear.</div>'}`;
 }
 const cs=(j,id)=>j.cut.slabs[id]||(j.cut.slabs[id]={scanned:false,labeled:false,outcome:'',note:'',photo:null,sketch:emptySketch(),done:false});
 function canFinishSlab(c){
@@ -456,8 +475,8 @@ function canFinishSlab(c){
 function pgCutJob(){
  const j=getJob(U.id);if(!j||j.stage!=='cut'){U.id=null;return pgCutList()}
  const all=j.slabs.every(id=>cs(j,id).done);
- return `<button class="btn sm" data-act="nav" data-p="cut">← Queue</button>
- <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">${j.sketch.pieces.length} pieces to cut</p></div><button class="btn ok" data-act="finishCut" ${all?'':'disabled'}>✔ Job finished</button></div>
+ return `<button class="btn sm" data-act="nav" data-p="cut">← Queue</button>${returnBanner(j)}
+ <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">${j.sketch.pieces.length} pieces to cut</p></div><button class="btn ok" data-act="finishCut" ${all?'':'disabled'}>✔ Job finished</button></div>
  ${j.prog.instr?`<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>Programmer says:</b> ${esc(j.prog.instr)}</div>`:''}
  <div class="card"><h2>Cut list</h2>${pieceTable(j)}</div>
  ${j.slabs.map(id=>{const s=slabOf(id),c=cs(j,id),why=canFinishSlab(c),mine=j.prog.slabNotes[id];if(!s)return'';
@@ -466,7 +485,7 @@ function pgCutJob(){
   <h3>1 · Scan slab onto table</h3>${c.scanned?`<span class="badge b-ok">Scanned ✔</span>`:`<div class="row"><input id="scan-${id}" placeholder="Scan or type slab ID (${esc(s.id)})" style="max-width:300px" data-enter="scanSlab" data-id="${id}"><button class="btn pri" data-act="scanSlab" data-id="${id}">Scan</button></div>`}
   <h3>2 · Labels</h3><label class="chk" style="border:0"><input type="checkbox" data-f="j.cut.slabs.${id}.labeled" data-re="1" ${c.labeled?'checked':''} ${c.scanned?'':'disabled'}><span>I labeled all the pieces cut from this slab</span></label>
   <h3>3 · Remainder</h3><div class="row">${[['garbage','Garbage'],['same','Use for same project'],['remnant','Remnant → inventory']].map(([v,l])=>`<label class="btn" style="${c.outcome===v?'background:var(--ink);color:#fff':''}"><input type="radio" hidden name="o-${id}" value="${v}" data-f="j.cut.slabs.${id}.outcome" data-re="1" ${c.outcome===v?'checked':''}>${l}</label>`).join('')}</div>
-  <label class="f" style="margin-top:8px">What are you doing with the remainder?</label><textarea data-f="j.cut.slabs.${id}.note">${esc(c.note)}</textarea>
+  <label class="f" style="margin-top:8px">What are you doing with the remainder?</label><textarea data-f="j.cut.slabs.${id}.note" data-re="1">${esc(c.note)}</textarea>
   ${c.outcome&&c.outcome!=='garbage'?`<div class="g2" style="margin-top:10px"><div><label class="f">Sketch of the remainder as it is now (required)</label><div data-sketch="rem:${id}"></div></div><div><label class="f">Photo of the remainder (required)</label><div style="margin:6px 0">${photoBtn('rem:'+id,0)}</div>${c.photo?`<img src="${c.photo}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">`:'<span class="muted small">No photo yet.</span>'}<p class="small muted">${c.outcome==='remnant'?'This remnant will be added to inventory as a new item.':'This piece will be saved and tagged to this job in inventory.'}</p></div></div>`:''}
   ${c.done?'':`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="finishSlab" data-id="${id}" ${why?'disabled':''}>Done with this slab</button><span class="small muted">${why}</span></div>`}</div>`}).join('')}`;
 }
@@ -474,7 +493,7 @@ function pgCutJob(){
 /* ============ INVENTORY & RECEIVING ============ */
 function pgInv(){
  const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
- const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['out','Customer messages ('+S.outbox.filter(m=>!m.sent).length+')']];
+ const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['items','Shop stock & supplies'],['out','Customer messages ('+S.outbox.filter(m=>!m.sent).length+')']];
  let b='';
  if(t==='slabs'||t==='rem'){
   const f=(U.sf2||'').toLowerCase(),list=S.slabs.filter(s=>(t==='rem')===!!s.rem&&s.status!=='used'&&(`${s.id} ${s.mat} ${s.type}`).toLowerCase().includes(f));
@@ -482,12 +501,13 @@ function pgInv(){
   <div class="card" style="overflow:auto"><table><tr><th>ID</th><th>Material</th><th>Type</th><th>Size</th><th>Thick</th><th>Location</th><th>Status</th><th>Reserved</th>${t==='rem'?'<th>Photo</th>':''}</tr>${list.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${esc(s.mat)}</td><td>${esc(s.type)}</td><td>${s.w}×${s.h}</td><td>${esc(s.th)}</td><td>${esc(s.loc)}</td><td>${slabChip(s)}</td><td>${esc(s.res||'')}</td>${t==='rem'?`<td>${s.photo?`<img src="${s.photo}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">`:''}</td>`:''}</tr>`).join('')||'<tr><td colspan="9" class="muted">Nothing found.</td></tr>'}</table></div>`;
  }else if(t==='price'){
   b=`<div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>Unit</th><th>Price</th><th></th></tr>${S.price.map((p,i)=>`<tr><td><input data-f="S.price.${i}.name" value="${esc(p.name)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.cat" value="${esc(p.cat)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.unit" value="${esc(p.unit)}" style="width:80px" ${ro?'disabled':''}></td><td><input type="number" step=".01" data-f="S.price.${i}.price" value="${p.price}" style="width:110px" ${ro?'disabled':''}></td><td>${ro?'':`<button class="btn sm danger" data-act="rmPrice" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>${ro?'<p class="small muted">View only for your role. Switch to Manager to edit prices.</p>':'<button class="btn" style="margin-top:10px" data-act="addPriceRow">＋ Add item</button>'}</div>`;
+ }else if(t==='items'){b=itemsTable();
  }else if(t==='out'){
   b=`<p class="small muted">Each completed step queues a message in the customer's preferred channel. Copy it, send it, then mark it sent. (Automatic sending needs a connected SMS/WhatsApp/email service — not wired up yet.)</p>`+(S.outbox.slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
  }else{
   const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
   b=`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
-  <div class="card"><h2>Incoming slabs</h2>${inc.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.res?'· for '+esc(s.res):''}</span><div>${steps(s.status)}</div></div><div class="row">${s.status==='ordered'?`<button class="btn sm" data-act="slabArrived" data-id="${s.id}">Mark arrived</button>`:''}<button class="btn sm pri" data-act="slabIn" data-id="${s.id}">Scan in → stock</button></div></div>`).join('')||'<p class="muted">Nothing incoming.</p>'}</div>`;
+  <div class="card"><h2>Incoming slabs</h2>${inc.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.res?'· for '+esc(s.res):''}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${s.status==='ordered'?`<button class="btn sm" data-act="slabArrived" data-id="${s.id}">Mark arrived</button>`:''}<button class="btn sm pri" data-act="slabIn" data-id="${s.id}">Scan in → stock</button></div></div>`).join('')||'<p class="muted">Nothing incoming.</p>'}</div>`;
  }
  return `<h1>Inventory & Receiving</h1><p class="sub">Browse stock, price lists, and receive slabs</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-act="invtab" data-k="${k}">${l}</button>`).join('')}</div>${b}`;
 }
@@ -496,7 +516,7 @@ function addSlabModal(forDoc){
   <div><label class="f">Material / color</label><input id="ns-mat" placeholder="e.g. Calacatta Gold"></div><div><label class="f">Type</label><select id="ns-type"><option>Quartz</option><option>Granite</option><option>Quartzite</option><option>Marble</option><option>Porcelain</option><option>Other</option></select></div>
   <div><label class="f">Width (in)</label><input id="ns-w" type="number" value="126"></div><div><label class="f">Height (in)</label><input id="ns-h" type="number" value="63"></div>
   <div><label class="f">Thickness</label><select id="ns-th"><option>3cm</option><option>2cm</option></select></div><div><label class="f">Status</label><select id="ns-st"><option value="ordered">On order</option><option value="arrived">Arrived</option><option value="in_stock">In stock (scanned)</option></select></div>
-  <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div></div>`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
+  <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div></div>${forDoc?orderFields({}):''}`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
  if(forDoc)$('#ns-st').value='ordered';
 }
 
@@ -540,7 +560,7 @@ const A={
   sk.pieces.push(mk([[0,0],[120,0],[120,26],[26,26],[26,80],[0,80]],['wall','polished','polished','miter','polished','wall'],'A'));
   const isl=newRect(sk,50,52,72,38,['polished','waterfall','polished','polished']);isl.name='B';sk.pieces.push(isl);
   sk.cutouts.push({id:uid(),type:'sink',x:60,y:3,w:30,h:18,note:'Undermount double bowl'},{id:uid(),type:'cooktop',x:96,y:3,w:20,h:21},{id:uid(),type:'garbage',x:70,y:62,w:12,h:12});
-  q.slabs=['SL-1001'];q.lines=[{id:uid(),desc:'Quartz – Premium',qty:Math.round(sqft(sk)*10)/10,unit:'sqft',price:89},{id:uid(),desc:'Undermount sink cutout',qty:1,unit:'each',price:175}];q.notes='Customer wants waterfall on the island’s right side.';save();go('quotes',q.id)},
+  q.slabs=['SL-1001'];q.bring=[{id:uid(),name:S.items[0].name,qty:1,itemId:S.items[0].id}];q.lines=[{id:uid(),desc:'Quartz – Premium',qty:Math.round(sqft(sk)*10)/10,unit:'sqft',price:89},{id:uid(),desc:'Undermount sink cutout',qty:1,unit:'each',price:175}];q.notes='Customer wants waterfall on the island’s right side.';save();go('quotes',q.id)},
  sendQuote:()=>{const q=getQuote(U.id);modal('Send quote',`<p class="small muted">Review the message, copy it into email/text, then mark it sent.</p><pre class="msg" id="qt">${esc(quoteText(q))}</pre>`,`${copyBtn('qt')}<button class="btn pri" data-act="markSent">Mark as sent</button>`)},
  markSent:()=>{const q=getQuote(U.id);if(q.status==='draft')q.status='sent';qlog(q,'Quote sent to customer');notify(q,'quote');save();closeModal();render()},
  depositReq:()=>{const q=getQuote(U.id);modal('Request deposit',`<div class="row"><div><label class="f">Deposit %</label><input id="dpct" type="number" value="${q.dep.pct}" style="width:100px" data-ch="depCalc"></div><div>Amount: <b id="damt">${money(qTotal(q)*q.dep.pct/100)}</b></div></div><pre class="msg" id="dmsg" style="margin-top:12px">${esc(depText(q,q.dep.pct))}</pre>`,`${copyBtn('dmsg')}<button class="btn pri" data-act="markDeposit">Mark deposit requested</button>`)},
@@ -549,7 +569,7 @@ const A={
  transferQ:()=>modal('Send quote to another salesman',`<p>You will no longer see this quote after sending.</p><label class="f">Send to</label><select id="xfer">${ROLES.filter(r=>r.id.startsWith('sales')&&r.id!==getQuote(U.id).owner).map(r=>`<option value="${r.id}">${r.n}</option>`).join('')}</select>`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="doTransfer">Send</button>'),
  doTransfer:()=>{const q=getQuote(U.id),to=$('#xfer').value;qlog(q,`Transferred from ${ownerName(q.owner)} to ${ownerName(to)}`);q.owner=to;save();closeModal();go('quotes');toast('Sent to '+ownerName(to))},
  completeQ:()=>{const q=getQuote(U.id),probs=[];if(!q.customer.name.trim())probs.push('customer name');if(!q.sketch.pieces.length)probs.push('a sketch with at least one piece');if(!q.slabs.length)probs.push('a slab (browse inventory or order one)');
-  modal('Mark complete → Templating',probs.length?`<p><b>Before sending to the templator, add:</b></p><ul>${probs.map(p=>`<li>${p}</li>`).join('')}</ul>`:`<p>This turns quote #${q.num} into a job and puts it in the templator’s queue. The quote will be locked.</p>`,`<button class="btn" data-act="closeModal">${probs.length?'OK':'Cancel'}</button>${probs.length?'':'<button class="btn pri" data-act="doComplete">Send to templating</button>'}`)},
+  modal('Mark complete → Templating',probs.length?`<p><b>Before sending to the templator, add:</b></p><ul>${probs.map(p=>`<li>${p}</li>`).join('')}</ul>`:`<p>This turns quote #${q.num} into a job and puts it in the templator’s queue. The quote will be locked.${q.status==='deposit_paid'?'':' <b>The templator can’t open it until the deposit is marked received (Payments page).</b>'}</p>`,`<button class="btn" data-act="closeModal">${probs.length?'OK':'Cancel'}</button>${probs.length?'':'<button class="btn pri" data-act="doComplete">Send to templating</button>'}`)},
  doComplete:()=>{const q=getQuote(U.id);const j=createJob(q);notify(j,'template');q.status='job';q.jobId=j.id;qlog(q,'Marked complete — job sent to Templating');save();closeModal();render();toast('Job #'+q.num+' sent to templating')},
  pickSlab:()=>{U.sf='';slabPickerModal()},
  addSlab:d=>{const doc=curDoc();if(!doc.slabs.includes(d.id)){doc.slabs.push(d.id);const s=slabOf(d.id);if(!s.res)s.res='#'+doc.num;if(doc.updated!==undefined)qlog(doc,'Added slab '+d.id);save()}toast('Added '+d.id);slabPickerModal();render()},
@@ -564,28 +584,28 @@ const A={
  rmTpl:d=>{const q=getQuote(U.id);q.tplItems.splice(+d.i,1);save();render()},
  copyText:d=>copyText($('#'+d.t).textContent),
  /* jobs */
- openJob:d=>go(d.p,d.id),
+ openJob:d=>{const j=getJob(d.id);if(d.p==='tpl'&&j.deposit===false&&S.role!=='manager')return toast('Waiting for the deposit — salesman or bookkeeper must mark it received.');if(d.p==='inst'&&!j.paid&&S.role!=='manager')return toast('Waiting for payment — salesman or bookkeeper must mark it paid.');go(d.p,d.id)},
  viewPhoto:d=>{const j=getJob(U.id);modal('Photo',`<img src="${j.photos[+d.i].src}" style="width:100%;border-radius:10px">`)},
  rmPhoto:d=>{const j=getJob(U.id);j.photos.splice(+d.i,1);save();render()},
  compare:()=>{const j=getJob(U.id);U.cmp=0;compareModal(j)},
  cmpPick:d=>{U.cmp=+d.i;compareModal(getJob(U.id))},
  completeTpl:()=>{const j=getJob(U.id),left=j.checklist.filter(c=>!c.done).length;modal('Template complete?',`<p>${left?`<b>${left} checklist item(s) are still unchecked.</b> `:''}${j.photos.length?'':'<b>No template photos uploaded.</b> '}Send this job to Programming?</p>`,'<button class="btn" data-act="closeModal">Not yet</button><button class="btn pri" data-act="doTpl">Send to programming</button>')},
- doTpl:()=>{const j=getJob(U.id);j.stage='program';j.progAt=Date.now();notify(j,'templated');save();closeModal();go('tpl');toast('Sent to programming')},
- completeProg:()=>{const j=getJob(U.id);j.stage='cut';j.cutAt=Date.now();j.slabs.forEach(id=>cs(j,id));notify(j,'programmed');save();go('prog');toast('Sent to cutting table')},
+ doTpl:()=>{const j=getJob(U.id);if(j.returned){closeModal();return resolveReturn(j)}j.stage='program';j.progAt=Date.now();notify(j,'templated');save();closeModal();go('tpl');toast('Sent to programming')},
+ completeProg:()=>{const j=getJob(U.id);if(j.returned)return resolveReturn(j);j.stage='cut';j.cutAt=Date.now();j.slabs.forEach(id=>cs(j,id));notify(j,'programmed');save();go('prog');toast('Sent to cutting table')},
  printLabels:()=>printLabels(getJob(U.id)),
  scanSlab:d=>{const j=getJob(U.id),s=slabOf(d.id),v=($('#scan-'+d.id).value||'').trim().toUpperCase();if(v===s.id.toUpperCase()){cs(j,d.id).scanned=true;save();render();toast('Slab '+s.id+' scanned ✔')}else toast(v?`Wrong slab — this job needs ${s.id}`:'Type or scan the slab ID')},
  finishSlab:d=>{const j=getJob(U.id),c=cs(j,d.id),s=slabOf(d.id);
   if(c.outcome!=='garbage'){const b=bbox(c.sketch.pieces.flatMap(p=>p.pts));const r={id:'RM-'+(S.seq.r++),mat:s.mat,type:s.type,w:Math.round(b.w),h:Math.round(b.h),th:s.th,status:'in_stock',loc:'',rem:true,res:c.outcome==='same'?'#'+j.num+' (same project)':null,photo:c.photo,qid:null,from:s.id,note:c.note,sketch:c.sketch};S.slabs.push(r);toast('Added '+r.id+' to inventory')}
-  s.status='used';c.done=true;save();render()},
- finishCut:()=>{const j=getJob(U.id);j.stage='done';j.doneAt=Date.now();notify(j,'done');save();go('cut');toast('Job finished')},
+  s.status='used';c.done=true;if(!j.polishAt)j.polishAt=Date.now();save();render()},
+ finishCut:()=>{const j=getJob(U.id);if(j.returned)return resolveReturn(j);j.cutDoneAt=Date.now();notify(j,'done');if(j.polDone){j.stage='install';j.installAt=Date.now();notify(j,'ready')}else j.stage='polish';save();go('cut');toast('Cut finished — pieces go to polishing')},
  /* inventory */
  invtab:d=>{U.tab=d.k;render()},
  addInvSlab:()=>addSlabModal(false),
  saveSlab:d=>{const mat=$('#ns-mat').value.trim();if(!mat)return toast('Enter a material');const s={id:'SL-'+(++S.seq.s),mat,type:$('#ns-type').value,w:num($('#ns-w').value),h:num($('#ns-h').value),th:$('#ns-th').value,status:$('#ns-st').value,loc:$('#ns-loc').value,rem:false,res:null,photo:null};S.slabs.push(s);
-  if(d.doc){const doc=curDoc();doc.slabs.push(s.id);s.res='#'+doc.num;if(doc.log)qlog(doc,'Ordered slab '+s.id)}save();closeModal();render()},
+  if(d.doc){const doc=curDoc();doc.slabs.push(s.id);s.res='#'+doc.num;if(doc.log)qlog(doc,'Ordered slab '+s.id);s.order=Object.assign({actual:null,processed:false,checked:false,orderedAt:Date.now(),qid:doc.qid||doc.id},readOrder())}save();closeModal();render()},
  slabArrived:d=>{slabOf(d.id).status='arrived';save();render()},
- slabIn:d=>{slabOf(d.id).status='in_stock';save();render();toast(d.id+' scanned into stock')},
- scanIn:()=>{const v=($('#scanin').value||'').trim().toUpperCase(),s=S.slabs.find(x=>x.id.toUpperCase()===v);if(!s)return toast('No slab with that ID');if(s.status==='in_stock')return toast('Already in stock');s.status='in_stock';save();render();toast(s.id+' scanned into stock')},
+ slabIn:d=>scanInModal(d.id),
+ scanIn:()=>{const v=($('#scanin').value||'').trim().toUpperCase(),s=S.slabs.find(x=>x.id.toUpperCase()===v);if(!s)return toast('No slab with that ID');if(s.status==='in_stock')return toast('Already in stock');scanInModal(s.id)},
  qmove:d=>{if(!isMgr()||!d.o)return;const a=getJob(d.id),b=getJob(d.o),ka=qkey(a,d.st),kb=qkey(b,d.st);a.rank=a.rank||{};b.rank=b.rank||{};a.rank[d.st]=kb;b.rank[d.st]=ka;save();render()},
  markMsg:d=>{S.outbox.find(m=>m.id===d.id).sent=true;save();render()},
  rmPrice:d=>{S.price.splice(+d.i,1);save();render()},
@@ -598,6 +618,327 @@ function compareModal(j){
 }
 function depText(q,p){return `Hello ${q.customer.name||''},\n\nTo get quote #${q.num} on the schedule we need a ${p}% deposit of ${money(qTotal(q)*p/100)} (of ${money(qTotal(q))}).\n\nOnce received we’ll book your template.\n— ${ownerName(q.owner)}, Slabstone`}
 
+/* ============ STATIONS 5–6, payments, issues, dashboards, routines, van ============ */
+const DAY=864e5;
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const weekStart=t=>{const d=new Date(sod(t));d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
+const monthStart=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),1).getTime()};
+const lastFri=t=>{const d=new Date(sod(t));d.setDate(d.getDate()-((d.getDay()+2)%7));return d.getTime()};
+const ago=t=>{if(!t)return'—';const m=(Date.now()-t)/6e4;return m<60?Math.round(m)+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
+const jt=j=>`#${j.num} · ${j.customer.address||j.customer.name||'(no address)'}${j.area&&j.area!=='Main area'?' — '+j.area:''}`;
+const EDGE_INSTR={polished:'Full polish the edge',miter:'Mitered edge — polish and keep the 45° corner sharp',wall:'Wall edge — leave unpolished',splash:'Backsplash — polish top and exposed ends',waterfall:'Waterfall — polish exposed edge and the mitered return',bullnose:'Profile edge — run the profile, then polish',seam:'Seam edge — flat polish, keep perfectly square'};
+const ISSUE={measurement:{n:'Measurement / template problem',to:'template'},programming:{n:'Programming / layout problem',to:'program'},cutting:{n:'Cutting — wrong size or chip',to:'cut'},polishing:{n:'Polish / edge finish problem',to:'polish'},sales:{n:'Sales — wrong item, change order, customer request',to:'sales'},damage:{n:'Damage / other — manager decides',to:'manager'}};
+const TO_N={template:'Templator',program:'Programmer',cut:'Table operator',polish:'Polisher',sales:'Salesman',manager:'Manager'};
+const STAGE_N={template:'Templating',program:'Programming',cut:'Cutting',polish:'Polishing',install:'Install',done:'Done'};
+const PAL=['#c2410c','#0ea5e9','#16a34a','#9333ea','#f59e0b','#0891b2','#dc2626','#64748b'];
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const hbar=(rows,f)=>{f=f||(v=>v);const m=Math.max(1e-9,...rows.map(r=>r.v));return rows.map(r=>`<div class="hb"><span class="hl" title="${esc(r.l)}">${esc(r.l)}</span><div class="ht"><div style="width:${r.v/m*100}%;background:${r.c||'var(--acc)'}"></div></div><span class="hv">${f(r.v)}</span></div>`).join('')||'<p class="muted small">No data yet.</p>'};
+function cols(rows,f){f=f||(v=>v);const m=Math.max(1e-9,...rows.map(r=>r.v)),W=rows.length*60+20;return `<svg viewBox="0 0 ${W} 165" style="width:100%;max-height:230px">${rows.map((r,i)=>{const h=r.v/m*105,x=14+i*60;return `<rect x="${x}" y="${125-h}" width="40" height="${Math.max(h,1)}" rx="4" fill="${r.c||'#c2410c'}"/><text x="${x+20}" y="${119-h}" font-size="10" text-anchor="middle" fill="#44403c">${f(r.v)}</text><text x="${x+20}" y="145" font-size="11" text-anchor="middle" fill="#78716c">${esc(r.l)}</text>`}).join('')}</svg>`}
+const k=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+const short=n=>n>=1000?'$'+(Math.round(n/100)/10)+'k':'$'+Math.round(n);
+
+/* ---- recurring task status ---- */
+function taskStatus(t,now){now=now||Date.now();
+ const ps=t.freq==='daily'?sod(now):t.freq==='weekly'?weekStart(now):monthStart(now);
+ if(t.lastDone&&t.lastDone>=ps)return'done';if(t.freq==='daily')return'due';
+ if(t.freq==='weekly'){const dd=(new Date(now).getDay()+6)%7,td=(t.dow+6)%7;return dd>td?'overdue':dd===td?'due':'upcoming'}
+ const dm=new Date(now).getDate();return dm>t.dom?'overdue':dm===t.dom?'due':'upcoming'}
+function addShop(name,qty,note){if(!S.shop.some(x=>x.name===name&&!x.bought))S.shop.push({id:uid(),name,qty:qty||1,note:note||'',bought:false,t:Date.now()})}
+
+/* ---- alerts (computed) ---- */
+function alerts(){
+ const a=[],now=Date.now();
+ const oi=S.issues.filter(i=>i.status==='open');if(oi.length)a.push({lvl:'bad',t:`${oi.length} open install issue(s)`,p:'issues'});
+ const un=S.slabs.filter(s=>s.status==='arrived');if(un.length)a.push({lvl:'warn',t:`${un.length} slab(s) arrived but not scanned in`,p:'inv'});
+ S.items.filter(i=>i.qty<=i.min).forEach(i=>a.push({lvl:'warn',t:`Low stock: ${i.name} (${i.qty} left, min ${i.min})`,p:'rout'}));
+ S.van.items.filter(i=>!i.tool&&i.have<i.min).forEach(i=>a.push({lvl:'warn',t:`Van running low: ${i.name} (${i.have}, min ${i.min})`,p:'van'}));
+ S.lost.filter(l=>!l.found).forEach(l=>a.push({lvl:'bad',t:`Lost / missing: ${l.name} — ${l.note||''}`,p:'van'}));
+ if(!S.van.lastCheck||S.van.lastCheck<lastFri(now))a.push({lvl:'warn',t:'Weekly van check is due (Friday)',p:'van'});
+ const od=S.tasks.filter(t=>taskStatus(t)==='overdue');if(od.length)a.push({lvl:'warn',t:`${od.length} routine task(s) overdue: ${od.map(t=>t.name).join(', ')}`,p:'rout'});
+ const pc=S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').length;if(pc)a.push({lvl:'warn',t:`${pc} processed slab order(s) need a price check against the quote`,p:'pay'});
+ const wd=S.jobs.filter(j=>j.stage==='template'&&j.deposit===false).length;if(wd)a.push({lvl:'info',t:`${wd} job(s) waiting for deposit before templating`,p:'pay'});
+ const wp=S.jobs.filter(j=>j.stage==='install'&&!j.paid).length;if(wp)a.push({lvl:'info',t:`${wp} job(s) ready to install but not paid`,p:'pay'});
+ const st=S.quotes.filter(q=>q.status==='sent'&&now-q.updated>5*DAY).length;if(st)a.push({lvl:'info',t:`${st} sent quote(s) with no reply for 5+ days`,p:'dsales'});
+ return a}
+Object.assign(A,{showAlerts:()=>{const a=alerts();modal('Alerts',a.length?a.map(x=>`<div class="item" data-act="alertGo" data-p="${x.p}"><span>${x.lvl==='bad'?'🔴':x.lvl==='warn'?'🟠':'🔵'} ${esc(x.t)}</span><span class="muted small">open ›</span></div>`).join(''):'<p class="muted">All clear.</p>')},
+ alertGo:d=>{closeModal();if(role().nav.includes(d.p))go(d.p);else toast('Your role cannot open that page')}});
+
+/* ---- quote: items installer takes from shop ---- */
+function stockTag(b){const it=b.itemId&&S.items.find(i=>i.id===b.itemId);return !it?'<span class="badge b-bad">Not in stock / order</span>':it.qty>=b.qty?`<span class="badge b-ok">In stock (${it.qty})</span>`:`<span class="badge b-bad">Only ${it.qty} in stock</span>`}
+function bringCard(q,ro){
+ q.bring=q.bring||[];
+ return `<div class="card"><div class="row sb"><h2>Items the installer must take from the shop</h2>${ro?'':`<div class="row"><select id="bi-sel" style="width:240px"><option value="">Pick a shop item…</option>${S.items.filter(i=>i.cat!=='Supplies').map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} in stock)</option>`).join('')}</select><button class="btn" data-act="addBring">＋ Add</button><button class="btn" data-act="addBringCustom">＋ Other / not in stock</button></div>`}</div>
+ <p class="small muted">Sinks, faucets, cooktops, brackets… The installer sees this list and checks each item off as they load it.</p>
+ ${q.bring.map((b,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.bring.${i}.name" value="${esc(b.name)}" style="flex:1" ${ro?'disabled':''}><input type="number" data-f="q.bring.${i}.qty" value="${b.qty}" style="width:80px" ${ro?'disabled':''}>${stockTag(b)}${ro?'':`<button class="btn sm danger" data-act="rmBring" data-i="${i}">✕</button>`}</div>`).join('')||'<span class="muted small">Nothing to bring.</span>'}</div>`}
+Object.assign(A,{addBring:()=>{const q=getQuote(U.id),id=$('#bi-sel').value,it=S.items.find(i=>i.id===id);if(!it)return toast('Pick an item');q.bring.push({id:uid(),name:it.name,qty:1,itemId:it.id});save();render()},
+ addBringCustom:()=>modal('Item not in stock / other',`<label class="f">Item</label><input id="bc-n" placeholder="e.g. Franke 33&quot; sink (to be ordered)"><label class="f" style="margin-top:8px">Qty</label><input id="bc-q" type="number" value="1" style="width:100px">`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveBringC">Add</button>'),
+ saveBringC:()=>{const q=getQuote(U.id),n=$('#bc-n').value.trim();if(!n)return;q.bring.push({id:uid(),name:n,qty:num($('#bc-q').value)||1,itemId:null});save();closeModal();render()},
+ rmBring:d=>{getQuote(U.id).bring.splice(+d.i,1);save();render()}});
+
+/* ---- returns from install ---- */
+function returnBanner(j){
+ if(!j.returned)return'';const is=S.issues.filter(i=>j.returned.ids.includes(i.id));
+ return `<div class="card" style="background:#fef2f2;border-color:#ef4444"><b>⚠ Sent back from install</b><ul>${is.map(i=>`<li><b>${esc(i.label)}</b> — ${ISSUE[i.cat].n}: ${esc(i.text)}</li>`).join('')}</ul><button class="btn pri" data-act="resolveRet">Fixed → send back to installer</button></div>`}
+function resolveReturn(j){
+ S.issues.forEach(i=>{if(j.returned.ids.includes(i.id)){i.status='resolved';i.resolvedAt=Date.now()}});
+ j.returned=null;j.stage='install';j.installAt=Date.now();save();toast('Sent back to the installer');go(U.page)}
+A.resolveRet=()=>resolveReturn(getJob(U.id));
+
+/* ============ STATION 5 — POLISHING ============ */
+const polState=j=>j.pol=j.pol||{pieces:{},meas:{},notes:'',issues:''};
+function pgPolList(){
+ const js=S.jobs.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)).sort((a,b)=>qkey(a,'polish')-qkey(b,'polish'));
+ return `<h1>Polishing & finishing queue</h1><p class="sub">Station 5 · Newest cut work pops up on top${isMgr()?' · reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>{const P=polState(j),n=j.sketch.pieces.length,d=Object.keys(P.pieces).length;return `<div class="item" data-act="openJob" data-p="pol" data-id="${j.id}"><div><b>${i===0?'▶ Top of queue · ':''}${esc(jt(j))}</b><div class="small muted">${n} pieces · ${d}/${n} polished · ${j.stage==='cut'?'still being cut — pieces arrive as slabs finish':'all cut'}${j.returned?' · <span class="badge b-bad">Returned from install</span>':''}</div></div><div class="row">${mvBtns('polish',js,i)}<div style="min-width:120px" class="bar"><div style="width:${n?d/n*100:0}%"></div></div></div></div>`}).join(''):'<div class="card muted">Nothing to polish yet. Work appears here as soon as a slab is cut.</div>'}`}
+function pgPolJob(){
+ const j=getJob(U.id);if(!j||!j.polishAt||j.polDone){U.id=null;return pgPolList()}
+ const P=polState(j),ps=pieceList(j.sketch),N=ps.length,labels={},fills={};
+ ps.forEach((p,k)=>{labels[p.id]=`${k+1}/${N}`;if(P.pieces[p.id])fills[p.id]='#bbf7d0'});
+ const next=ps.find(p=>!P.pieces[p.id]),allDone=ps.every(p=>P.pieces[p.id]),measOk=ps.every(p=>P.meas[p.id]);
+ const used=[...new Set(ps.flatMap(p=>p.edges))];
+ return `<button class="btn sm" data-act="nav" data-p="pol">← Queue</button>${returnBanner(j)}
+ <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">${N} pieces · ${Object.keys(P.pieces).length} done · material ${esc(j.slabs.map(id=>(slabOf(id)||{}).mat).join(', '))}</p></div><button class="btn" data-act="polAll" ${allDone?'disabled':''}>Mark entire job done</button></div>
+ <div class="g2"><div class="card"><h2>Sketch — pieces numbered</h2>${svgFull(j.sketch,0,{labels,fills})}<p class="small muted">Green = polished.</p></div>
+ <div class="card"><h2>Edge instructions (color coded)</h2>${used.map(e=>`<div class="item" style="cursor:default;border-left:8px solid ${EDGE[e].c}"><div><b style="color:${EDGE[e].c}">${EDGE[e].n}</b><div class="small">${EDGE_INSTR[e]}</div></div></div>`).join('')}${j.notes?`<p><b>Salesman notes:</b> ${esc(j.notes)}</p>`:''}${j.prog.instr?`<p><b>Programmer:</b> ${esc(j.prog.instr)}</p>`:''}</div></div>
+ ${ps.map((p,k)=>{const done=P.pieces[p.id];return `<div class="card" style="${done?'opacity:.65':p===next?'border:2px solid var(--acc)':''}"><div class="row sb"><h2>${k+1}/${N} · ${esc(p.name)} <span class="muted small">${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</span></h2>${done?`<span class="badge b-ok">Done ${ago(done)} ago</span>`:p===next?'<span class="badge b-warn">▶ Next in queue</span>':''}</div>
+  <div class="row" style="align-items:flex-start;gap:16px"><div style="width:150px" class="lbl" >${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:220px">${p.pts.map((a,i)=>{const t=p.edges[i]||'polished';return `<div class="small" style="margin:3px 0"><i class="dot" style="background:${EDGE[t].c}"></i><b>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</b> · ${EDGE[t].n} — ${EDGE_INSTR[t]}</div>`}).join('')}</div>
+  <div>${done?`<button class="btn sm" data-act="polUndo" data-id="${p.id}">Undo</button>`:`<button class="btn ok" data-act="polDone" data-id="${p.id}">✔ Done</button>`}</div></div></div>`}).join('')}
+ ${allDone?`<div class="card"><h2>Final check</h2><p class="small muted">Measure each piece and confirm it matches the drawing.</p>${ps.map((p,k)=>`<label class="chk"><input type="checkbox" data-f="j.pol.meas.${p.id}" data-re="1" ${P.meas[p.id]?'checked':''}><span>${k+1}/${N} ${esc(p.name)} measured — ${dimsOf(p)} matches</span></label>`).join('')}
+ <label class="f" style="margin-top:10px">Notes</label><textarea data-f="j.pol.notes">${esc(P.notes)}</textarea><label class="f" style="margin-top:8px">Issues / problems found</label><textarea data-f="j.pol.issues">${esc(P.issues)}</textarea>
+ <div class="row" style="margin-top:12px"><button class="btn ok" data-act="finishPol" ${measOk?'':'disabled'}>✔ Finished → ${j.stage==='cut'?'waiting for cutting to finish':'Install queue'}</button>${measOk?'':'<span class="small muted">Confirm every measurement first</span>'}</div></div>`:''}`}
+Object.assign(A,{polDone:d=>{polState(getJob(U.id)).pieces[d.id]=Date.now();save();render()},polUndo:d=>{delete polState(getJob(U.id)).pieces[d.id];save();render()},
+ polAll:()=>{const j=getJob(U.id),P=polState(j);j.sketch.pieces.forEach(p=>{if(!P.pieces[p.id])P.pieces[p.id]=Date.now()});save();render()},
+ finishPol:()=>{const j=getJob(U.id);j.polDone=true;j.polAt=Date.now();if(j.returned)return resolveReturn(j);
+  if(j.stage==='polish'){j.stage='install';j.installAt=Date.now();notify(j,'ready');toast('Sent to install queue')}else toast('Polishing complete — job moves to install once cutting is finished');save();go('pol')}});
+
+/* ============ STATION 6 — INSTALL ============ */
+function pgInstList(){
+ const js=S.jobs.filter(j=>j.stage==='install').sort((a,b)=>qkey(a,'install')-qkey(b,'install'));
+ return `<h1>Install queue</h1><p class="sub">Station 6 · Newest finished job on top · jobs unlock when marked paid${isMgr()?' · reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>`<div class="item ${j.paid?'':'dim'}" data-act="openJob" data-p="inst" data-id="${j.id}"><div><b>${i===0&&j.paid?'▶ Top of queue · ':''}${esc(jt(j))}</b><div class="small muted">${j.sketch.pieces.length} pieces · ${(j.bring||[]).length} shop item(s) to take ${j.instDate?'· install date '+esc(j.instDate):''}</div>${j.returned?'':''}</div><div class="row">${mvBtns('install',js,i)}${j.paid?'<span class="badge b-ok">Paid — ready</span>':'<span class="badge b-warn">Waiting for payment</span>'}</div></div>`).join(''):'<div class="card muted">No installs waiting.</div>'}`}
+function instWhy(j,ps){
+ const I=j.inst;if(!ps.every(p=>I.got[p.id]))return'Confirm every piece is loaded on the truck';
+ for(const p of ps){const x=I.pieces[p.id];if(!x.s)return'Mark every piece installed or not installed';if((x.s==='no'||x.s==='ok_note')&&!x.cat)return`Choose an issue category for ${p.name}`;if((x.s==='no'||x.s==='ok_note')&&!x.note.trim())return`Add a note for ${p.name}`}
+ if(!I.photos.length)return'Upload at least one photo';return''}
+function pgInstJob(){
+ const j=getJob(U.id);if(!j||j.stage!=='install'||(!j.paid&&S.role!=='manager')){U.id=null;return pgInstList()}
+ const I=j.inst=j.inst||{got:{},taken:{},pieces:{},photos:[],notes:''},ps=pieceList(j.sketch),N=ps.length;
+ ps.forEach(p=>{I.pieces[p.id]=I.pieces[p.id]||{s:'',cat:'',note:''}});
+ const why=instWhy(j,ps),cats=sel=>`<option value="">Choose…</option>`+Object.entries(ISSUE).map(([k,v])=>`<option value="${k}" ${sel===k?'selected':''}>${v.n}</option>`).join('');
+ return `<button class="btn sm" data-act="nav" data-p="inst">← Queue</button>
+ <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">${N} pieces at this address · ${esc(j.customer.name)} · ${esc(j.customer.phone)} ${j.instDate?'· install date '+esc(j.instDate):''}</p></div></div>
+ ${j.notes?`<div class="card" style="background:#fffbeb"><b>Salesman notes:</b> ${esc(j.notes)}</div>`:''}
+ <div class="g2"><div class="card"><h2>1 · Load the truck — ${ps.filter(p=>I.got[p.id]).length}/${N} pieces</h2>${ps.map((p,k)=>`<label class="chk ${I.got[p.id]?'done':''}"><input type="checkbox" data-f="j.inst.got.${p.id}" data-re="1" ${I.got[p.id]?'checked':''}><span><b>${k+1}/${N}</b> ${esc(p.name)} — ${dimsOf(p)}</span></label>`).join('')}</div>
+ <div class="card"><h2>Items to take from the shop</h2>${(j.bring||[]).map(b=>`<label class="chk ${I.taken[b.id]?'done':''}"><input type="checkbox" data-f="j.inst.taken.${b.id}" data-re="1" ${I.taken[b.id]?'checked':''}><span>${b.qty} × ${esc(b.name)} ${stockTag(b)}</span></label>`).join('')||'<p class="muted">Nothing extra — pieces only.</p>'}</div></div>
+ <div class="card"><h2>Sketch</h2>${svgFull(j.sketch,0,{labels:Object.fromEntries(ps.map((p,k)=>[p.id,`${k+1}/${N}`]))})}</div>
+ <h2>2 · Install each piece</h2>
+ ${ps.map((p,k)=>{const x=I.pieces[p.id];return `<div class="card"><div class="row" style="align-items:flex-start;gap:16px"><div style="width:130px" class="lbl">${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:240px"><h3 style="margin-top:0">${k+1}/${N} · ${esc(p.name)} · ${dimsOf(p)}</h3>
+  <div class="row">${[['ok','✔ Installed'],['ok_note','✔ Installed — with a note'],['no','✘ Not installed']].map(([v,l])=>`<label class="btn" style="${x.s===v?'background:var(--ink);color:#fff':''}"><input type="radio" hidden name="ip-${p.id}" value="${v}" data-f="j.inst.pieces.${p.id}.s" data-re="1" ${x.s===v?'checked':''}>${l}</label>`).join('')}</div>
+  ${x.s==='no'||x.s==='ok_note'?`<div class="grid" style="margin-top:8px"><div><label class="f">Issue category — decides who gets it</label><select data-f="j.inst.pieces.${p.id}.cat" data-re="1">${x.s==='ok_note'?`<option value="none" ${x.cat==='none'?'selected':''}>Just a note (no action needed)</option>`:''}${cats(x.cat)}</select></div><div style="grid-column:span 2"><label class="f">${x.s==='no'?'Why was it not installed? (required)':'Note (required)'}</label><textarea data-f="j.inst.pieces.${p.id}.note">${esc(x.note)}</textarea></div></div>${x.cat&&x.cat!=='none'?`<p class="small">→ goes to <b>${TO_N[ISSUE[x.cat].to]}</b> and is reported to the manager.</p>`:''}`:''}</div></div></div>`}).join('')}
+ <div class="card"><div class="row sb"><h2>3 · Photos of the finished install (required)</h2>${photoBtn('inst',1)}</div><div class="photos">${I.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewIPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmIPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
+ <label class="f" style="margin-top:12px">Notes</label><textarea data-f="j.inst.notes">${esc(I.notes)}</textarea></div>
+ <div class="row"><button class="btn ok" data-act="completeInst" ${why?'disabled':''}>✔ Installation complete</button><span class="small muted">${esc(why)}</span></div>`}
+function finishInstall(j){
+ const I=j.inst,ps=pieceList(j.sketch),N=ps.length,iss=[];
+ ps.forEach((p,k)=>{const x=I.pieces[p.id];if(x.s==='no'||(x.s==='ok_note'&&x.cat!=='none'))iss.push({id:uid(),jobId:j.id,num:j.num,addr:j.customer.address,owner:j.owner,pid:p.id,label:`${k+1}/${N} ${p.name}`,cat:x.cat,text:x.note,notInstalled:x.s==='no',t:Date.now(),status:'open'})});
+ S.issues.push(...iss);
+ (j.bring||[]).forEach(b=>{if(I.taken[b.id]&&b.itemId){const it=S.items.find(i=>i.id===b.itemId);if(it)it.qty=Math.max(0,it.qty-b.qty)}});
+ const to=iss.map(i=>ISSUE[i.cat].to),order=['template','program','cut','polish'],tgt=order.find(o=>to.includes(o));
+ if(tgt){j.stage=tgt;j.returned={target:tgt,ids:iss.filter(i=>ISSUE[i.cat].to===tgt).map(i=>i.id)};iss.forEach(i=>{I.pieces[i.pid]={s:'',cat:'',note:''};if(tgt==='polish'&&j.pol)delete j.pol.pieces[i.pid]});if(tgt==='polish')j.polDone=false}
+ else{j.stage='done';j.doneAt=Date.now();notify(j,'installed')}
+ save();return{iss,tgt}}
+Object.assign(A,{viewIPhoto:d=>modal('Photo',`<img src="${getJob(U.id).inst.photos[+d.i].src}" style="width:100%;border-radius:10px">`),rmIPhoto:d=>{getJob(U.id).inst.photos.splice(+d.i,1);save();render()},
+ completeInst:()=>{const j=getJob(U.id),ps=pieceList(j.sketch),bad=ps.filter(p=>{const x=j.inst.pieces[p.id];return x.s==='no'||(x.s==='ok_note'&&x.cat!=='none')}),nb=(j.bring||[]).filter(b=>!j.inst.taken[b.id]).length;
+  modal('Complete installation?',bad.length?`<p><b>${bad.length} piece(s) have issues.</b> They will be sent to the right station and reported to the manager.</p><ul>${bad.map(p=>{const x=j.inst.pieces[p.id];return `<li>${esc(p.name)} → ${TO_N[ISSUE[x.cat].to]}</li>`}).join('')}</ul>`:'<p>All pieces installed. This closes the job and tells the customer.</p>',`<button class="btn" data-act="closeModal">Back</button><button class="btn pri" data-act="doInst">Complete</button>`)},
+ doInst:()=>{const j=getJob(U.id),r=finishInstall(j);closeModal();go('inst');toast(r.tgt?'Sent back to '+TO_N[r.tgt]:'Job complete')}});
+
+/* ============ PAYMENTS ============ */
+function pgPay(){
+ const all=seeAll()||S.role==='bookkeeper',mine=o=>all||o.owner===S.role;
+ const js=S.jobs.filter(mine).sort((a,b)=>b.readyAt-a.readyAt),qs=S.quotes.filter(q=>['sent','deposit_requested'].includes(q.status)&&mine(q));
+ return `<h1>Payments</h1><p class="sub">Templating unlocks when the deposit is marked received · Install unlocks when the job is marked paid</p>
+ ${ordersCard()}<div class="card"><h2>Quotes waiting on a deposit</h2>${qs.map(q=>`<div class="item" style="cursor:default"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name)}</b><div class="small muted">${QSTAT[q.status]} · ${money(qTotal(q))} · ${esc(ownerName(q.owner))}</div></div><button class="btn ok" data-act="qDeposit" data-id="${q.id}">Deposit received</button></div>`).join('')||'<p class="muted">None.</p>'}</div>
+ <div class="card" style="overflow:auto"><h2>Jobs</h2><table><tr><th>Address</th><th>Total</th><th>Stage</th><th>Deposit</th><th>Paid in full</th><th>Template date</th><th>Install date</th></tr>${js.map(j=>{const i=S.jobs.indexOf(j);return `<tr><td><b>${esc(jt(j))}</b><div class="small muted">${esc(ownerName(j.owner))}</div></td><td>${money(qTotal(j))}</td><td>${STAGE_N[j.stage]}</td>
+  <td><button class="btn sm ${j.deposit!==false?'ok':''}" data-act="togDep" data-id="${j.id}">${j.deposit!==false?'✔ Received':'Mark received'}</button></td><td><button class="btn sm ${j.paid?'ok':''}" data-act="togPaid" data-id="${j.id}">${j.paid?'✔ Paid':'Mark paid'}</button></td>
+  <td><input type="date" data-f="S.jobs.${i}.tplDate" value="${esc(j.tplDate||'')}" style="width:140px"></td><td><input type="date" data-f="S.jobs.${i}.instDate" value="${esc(j.instDate||'')}" style="width:140px"></td></tr>`}).join('')||'<tr><td colspan="7" class="muted">No jobs yet.</td></tr>'}</table></div>`}
+Object.assign(A,{qDeposit:d=>{const q=getQuote(d.id);q.status='deposit_paid';qlog(q,'Deposit received');save();render();toast('Deposit recorded')},
+ togDep:d=>{const j=getJob(d.id);j.deposit=!(j.deposit!==false);if(j.deposit){notify(j,'depositRecv');const q=getQuote(j.qid);if(q)qlog(q,'Deposit received')}save();render()},
+ togPaid:d=>{const j=getJob(d.id);j.paid=!j.paid;if(j.paid)notify(j,'paid');save();render()}});
+
+/* ============ ISSUES ============ */
+function pgIssues(){
+ const list=S.issues.filter(i=>seeAll()||isMgr()||i.owner===S.role).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||b.t-a.t);
+ return `<h1>Install issues</h1><p class="sub">Every issue an installer reports lands here and with the manager</p>${list.map(i=>`<div class="card"><div class="row sb"><b>#${i.num} · ${esc(i.addr||'')} — piece ${esc(i.label)}</b><span class="badge ${i.status==='open'?'b-bad':'b-ok'}">${i.status==='open'?'Open':'Resolved'}</span></div><div class="small muted">${ISSUE[i.cat].n} → ${TO_N[ISSUE[i.cat].to]} · ${dt(i.t)} · salesman ${esc(ownerName(i.owner))}</div><p>${esc(i.text)}</p>${i.status==='open'&&(ISSUE[i.cat].to==='sales'||ISSUE[i.cat].to==='manager')?`<button class="btn sm ok" data-act="resolveIssue" data-id="${i.id}">Mark resolved</button>`:i.status==='open'?`<span class="small muted">Waiting on ${TO_N[ISSUE[i.cat].to]} — the job is back in their queue.</span>`:''}</div>`).join('')||'<div class="card muted">No issues reported.</div>'}`}
+A.resolveIssue=d=>{const i=S.issues.find(x=>x.id===d.id);i.status='resolved';i.resolvedAt=Date.now();save();render()};
+
+/* ============ RECEIVING: scan-in with label + location ============ */
+function scanInModal(id){const s=slabOf(id);
+ modal('Scan in '+esc(s.id),`<p><b>${esc(s.mat)}</b> · ${esc(s.type)} · ${s.w}×${s.h}</p><label class="chk" style="border:0"><input type="checkbox" id="si-lab"><span>The slab has its label on it</span></label><button class="btn sm" data-act="printSlab" data-id="${s.id}">🏷 No label? Print one</button>
+ <label class="f" style="margin-top:12px">Where is it stored? (rack / bay — required)</label><input id="si-loc" value="${esc(s.loc||'')}" placeholder="e.g. Rack A-3, slot 4">`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="doScanIn" data-id="${s.id}">Scan into stock</button>`)}
+Object.assign(A,{doScanIn:d=>{const s=slabOf(d.id),loc=$('#si-loc').value.trim();if(!$('#si-lab').checked)return toast('Confirm the slab has a label (print one if it doesn’t)');if(!loc)return toast('Enter where the slab is located');
+  s.status='in_stock';s.loc=loc;s.labeled=true;s.inBy=role().n;s.inAt=Date.now();save();closeModal();render();toast(s.id+' scanned into stock at '+loc)},
+ printSlab:d=>{const s=slabOf(d.id);$('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button></div><div class="lbls"><div class="lbl"><div class="lh"><b>${esc(s.mat)}</b><div class="num">${esc(s.id)}</div></div><div>${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</div></div></div>`;$('#print').style.display='block'}});
+
+/* ============ SHOP STOCK table ============ */
+function itemsTable(){
+ return `<div class="row sb" style="margin-bottom:10px"><p class="small muted" style="margin:0">Sinks, faucets, cooktops, hardware and shop/office supplies. Items at or below their minimum are flagged and can be added to the shopping list.</p><div class="row"><button class="btn" data-act="lowToShop">Add low items to shopping list</button><button class="btn pri" data-act="addItem">＋ Item</button></div></div>
+ <div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>In stock</th><th>Minimum</th><th></th></tr>${S.items.map((it,i)=>`<tr><td><input data-f="S.items.${i}.name" value="${esc(it.name)}"></td><td><input data-f="S.items.${i}.cat" value="${esc(it.cat)}" style="width:120px"></td><td><input type="number" data-f="S.items.${i}.qty" data-re="1" value="${it.qty}" style="width:90px"></td><td><input type="number" data-f="S.items.${i}.min" data-re="1" value="${it.min}" style="width:90px"></td><td>${it.qty<=it.min?'<span class="badge b-bad">Low</span>':''} <button class="btn sm danger" data-act="rmItem" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>`}
+Object.assign(A,{lowToShop:()=>{S.items.filter(i=>i.qty<=i.min).forEach(i=>addShop(i.name,Math.max(1,i.min*2-i.qty),'low stock'));S.van.items.filter(i=>!i.tool&&i.have<i.min).forEach(i=>addShop(i.name,i.min*2-i.have,'for the van'));save();toast('Added to shopping list')},
+ addItem:()=>{S.items.push({id:uid(),name:'New item',cat:'Supplies',qty:0,min:1});save();render()},rmItem:d=>{S.items.splice(+d.i,1);save();render()}});
+
+/* ============ ROUTINES, CALENDAR, SHOPPING ============ */
+function pgRout(){
+ const t=U.rt||'today',tabs=[['today','Today'],['cal','Calendar'],['shop','Shopping list ('+S.shop.filter(x=>!x.bought).length+')'],['tasks','Manage tasks']];let b='';
+ const stl={done:'<span class="badge b-ok">Done</span>',due:'<span class="badge b-warn">Due today</span>',overdue:'<span class="badge b-bad">Overdue</span>',upcoming:'<span class="badge">Upcoming</span>'};
+ if(t==='today'){
+  const areas=[...new Set(S.tasks.map(x=>x.area))];
+  b=areas.map(a=>`<div class="card"><h2>${esc(a)}</h2>${S.tasks.filter(x=>x.area===a).map(x=>({x,s:taskStatus(x)})).sort((p,q)=>(p.s==='done')-(q.s==='done')).map(({x,s})=>`<label class="chk ${s==='done'?'done':''}"><input type="checkbox" data-act="taskTog" data-id="${x.id}" ${s==='done'?'checked':''}><span>${esc(x.name)} <span class="muted small">· ${x.freq}${x.freq==='weekly'?' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.dow]+')':x.freq==='monthly'?' (day '+x.dom+')':''}${x.lastDone?' · last done '+dt(x.lastDone):''}</span></span>${stl[s]}</label>`).join('')}</div>`).join('')}
+ else if(t==='cal')b=calendar();
+ else if(t==='shop')b=`<div class="card"><div class="row" style="margin-bottom:10px"><input id="sh-n" placeholder="Item to buy" style="flex:1"><input id="sh-q" type="number" value="1" style="width:80px"><button class="btn pri" data-act="addShopItem">＋ Add</button><button class="btn" data-act="lowToShop">Add all low stock</button></div>${S.shop.slice().sort((a,b)=>a.bought-b.bought).map(x=>`<label class="chk ${x.bought?'done':''}"><input type="checkbox" data-act="shopTog" data-id="${x.id}" ${x.bought?'checked':''}><span>${x.qty} × ${esc(x.name)} <span class="muted small">${esc(x.note)}</span></span><button class="btn sm danger" data-act="shopRm" data-id="${x.id}">✕</button></label>`).join('')||'<p class="muted">Nothing to buy.</p>'}${S.shop.some(x=>x.bought)?'<button class="btn sm" style="margin-top:8px" data-act="shopClear">Clear bought items</button>':''}</div>`;
+ else b=`<div class="card"><div class="row sb"><h2>Recurring tasks</h2><button class="btn pri" data-act="addTask">＋ Task</button></div><table><tr><th>Task</th><th>Area</th><th>How often</th><th>Weekday / day of month</th><th></th></tr>${S.tasks.map((x,i)=>`<tr><td><input data-f="S.tasks.${i}.name" value="${esc(x.name)}"></td><td><input data-f="S.tasks.${i}.area" value="${esc(x.area)}" style="width:100px"></td><td><select data-f="S.tasks.${i}.freq" data-re="1">${['daily','weekly','monthly'].map(f=>`<option ${x.freq===f?'selected':''}>${f}</option>`).join('')}</select></td><td>${x.freq==='weekly'?`<select data-f="S.tasks.${i}.dow" data-num="1">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,d)=>`<option value="${d}" ${x.dow===d?'selected':''}>${n}</option>`).join('')}</select>`:x.freq==='monthly'?`<input type="number" min="1" max="28" data-f="S.tasks.${i}.dom" value="${x.dom}" style="width:80px">`:'—'}</td><td><button class="btn sm danger" data-act="rmTask" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>`;
+ return `<h1>Routines & calendar</h1><p class="sub">Daily, weekly and monthly jobs that keep the shop, office and trucks running</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-act="rtab" data-k="${k}">${l}</button>`).join('')}</div>${b}`}
+function calendar(){
+ const off=U.cal||0,d0=new Date();d0.setDate(1);d0.setMonth(d0.getMonth()+off);const y=d0.getFullYear(),m=d0.getMonth(),dim=new Date(y,m+1,0).getDate(),lead=(d0.getDay()+6)%7,today=new Date();
+ let cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(n=>`<div class="h">${n}</div>`).join('')+'<div></div>'.repeat(lead);
+ for(let day=1;day<=dim;day++){const dow=new Date(y,m,day).getDay(),ymd=`${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`,ev=[];
+  const dn=S.tasks.filter(t=>t.freq==='daily').length;if(dn)ev.push(`<div class="ev">🧹 Daily routine (${dn})</div>`);
+  S.tasks.filter(t=>(t.freq==='weekly'&&t.dow===dow)||(t.freq==='monthly'&&t.dom===day)).forEach(t=>ev.push(`<div class="ev t" title="${esc(t.name)}">${t.freq==='monthly'?'📅':'🔁'} ${esc(t.name)}</div>`));
+  S.jobs.forEach(j=>{if(j.tplDate===ymd)ev.push(`<div class="ev j" title="${esc(jt(j))}">📐 Template ${esc(j.customer.address)}</div>`);if(j.instDate===ymd)ev.push(`<div class="ev j" title="${esc(jt(j))}">🚚 Install ${esc(j.customer.address)}</div>`)});
+  cells+=`<div class="d ${today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===day?'today':''}"><b>${day}</b>${ev.join('')}</div>`}
+ return `<div class="row sb" style="margin-bottom:10px"><button class="btn" data-act="calMove" data-d="-1">‹ Prev</button><b>${d0.toLocaleString([],{month:'long',year:'numeric'})}</b><button class="btn" data-act="calMove" data-d="1">Next ›</button></div><div class="cal">${cells}</div><p class="small muted">Template and install dates are set on the Payments page.</p>`}
+Object.assign(A,{rtab:d=>{U.rt=d.k;render()},calMove:d=>{U.cal=(U.cal||0)+ +d.d;render()},
+ taskTog:d=>{const t=S.tasks.find(x=>x.id===d.id);t.lastDone=taskStatus(t)==='done'?null:Date.now();save();render()},
+ addShopItem:()=>{const n=$('#sh-n').value.trim();if(!n)return;addShop(n,num($('#sh-q').value)||1);save();render()},shopTog:d=>{const x=S.shop.find(i=>i.id===d.id);x.bought=!x.bought;save();render()},shopRm:d=>{S.shop=S.shop.filter(i=>i.id!==d.id);save();render()},shopClear:()=>{S.shop=S.shop.filter(i=>!i.bought);save();render()},
+ addTask:()=>{S.tasks.push({id:uid(),name:'New task',area:'Shop',freq:'daily',dow:1,dom:1,lastDone:null});save();render()},rmTask:d=>{S.tasks.splice(+d.i,1);save();render()}});
+
+/* ============ VAN CHECKLIST ============ */
+function pgVan(){
+ const V=S.van,due=!V.lastCheck||V.lastCheck<lastFri(Date.now()),sup=V.items.map((it,i)=>({it,i})).filter(x=>!x.it.tool),tools=V.items.map((it,i)=>({it,i})).filter(x=>x.it.tool);
+ return `<h1>Installation van checklist</h1><p class="sub">Weekly van check every Friday · scan tools out and back · report anything lost</p>
+ <div class="card" style="${due?'background:#fffbeb;border-color:#f59e0b':''}"><div class="row sb"><div><b>${due?'⚠ Weekly check is due':'✔ This week’s van check is done'}</b><div class="small muted">Last submitted: ${V.lastCheck?dt(V.lastCheck):'never'}</div></div><div class="row"><button class="btn" data-act="lostModal">Report lost item</button><button class="btn pri" data-act="vanSubmit">Submit weekly check</button></div></div></div>
+ <div class="g2"><div class="card"><h2>Supplies on the van</h2><table><tr><th>Item</th><th>On van</th><th>Min</th><th></th></tr>${sup.map(({it,i})=>`<tr><td>${esc(it.name)}</td><td><input type="number" data-f="S.van.items.${i}.have" data-re="1" value="${it.have}" style="width:80px"></td><td>${it.min}</td><td>${it.have<it.min?'<span class="badge b-bad">Low</span>':'<span class="badge b-ok">OK</span>'}</td></tr>`).join('')}</table></div>
+ <div class="card"><h2>Tools</h2><div class="row" style="margin-bottom:8px"><input id="tl-code" placeholder="Scan tool code, e.g. T-101" data-enter="toolScan" style="flex:1"><input id="tl-who" placeholder="Your name" style="width:120px"><button class="btn pri" data-act="toolScan">Scan out / in</button></div>
+ <table><tr><th>Tool</th><th>Status</th></tr>${tools.map(({it})=>`<tr><td><b>${esc(it.code)}</b> ${esc(it.name)}</td><td>${it.lost?'<span class="badge b-bad">LOST</span>':it.out?`<span class="badge b-warn">Out — ${esc(it.out.by)} · ${dt(it.out.t)}</span>`:'<span class="badge b-ok">In van</span>'}</td></tr>`).join('')}</table></div></div>
+ <div class="card"><h2>Lost / missing reports</h2>${S.lost.slice().reverse().map(l=>`<div class="row sb" style="padding:6px 0;border-bottom:1px solid #f0ebe1"><span><b>${esc(l.name)}</b> — ${esc(l.note||'')} <span class="muted small">${dt(l.t)} · ${esc(l.by)}</span></span>${l.found?'<span class="badge b-ok">Found / replaced</span>':`<button class="btn sm" data-act="lostFound" data-id="${l.id}">Found / replaced</button>`}</div>`).join('')||'<p class="muted">Nothing reported.</p>'}</div>
+ <div class="card"><h2>Van log</h2>${V.log.slice().reverse().slice(0,15).map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')||'<span class="muted small">—</span>'}</div>`}
+Object.assign(A,{toolScan:()=>{const c=($('#tl-code').value||'').trim().toUpperCase(),it=S.van.items.find(x=>x.tool&&x.code===c),who=$('#tl-who').value.trim()||role().n;if(!it)return toast('No tool with that code');
+  if(it.lost){it.lost=false;S.van.log.push({t:Date.now(),x:`${it.name} found and back in van`})}else if(it.out){S.van.log.push({t:Date.now(),x:`${it.name} returned by ${it.out.by}`});it.out=null}else{it.out={by:who,t:Date.now()};S.van.log.push({t:Date.now(),x:`${it.name} checked out by ${who}`})}save();render()},
+ lostModal:()=>modal('Report a lost item',`<label class="f">Item</label><select id="ls-i">${S.van.items.map(i=>`<option value="${i.id}">${esc(i.code?i.code+' ':'')}${esc(i.name)}</option>`).join('')}</select><label class="f" style="margin-top:8px">What happened? Where was it last seen?</label><textarea id="ls-n"></textarea>`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="lostSave">Report lost</button>'),
+ lostSave:()=>{const it=S.van.items.find(i=>i.id===$('#ls-i').value);S.lost.push({id:uid(),name:it.name,note:$('#ls-n').value,t:Date.now(),by:role().n,found:false,itemId:it.id});if(it.tool)it.lost=true;else it.have=Math.max(0,it.have-1);S.van.log.push({t:Date.now(),x:'Reported lost: '+it.name});save();closeModal();render()},
+ lostFound:d=>{const l=S.lost.find(x=>x.id===d.id);l.found=true;const it=S.van.items.find(i=>i.id===l.itemId);if(it&&it.tool)it.lost=false;save();render()},
+ vanSubmit:()=>{S.van.lastCheck=Date.now();const low=S.van.items.filter(i=>!i.tool&&i.have<i.min);low.forEach(i=>addShop(i.name,i.min*2-i.have,'for the van'));S.van.log.push({t:Date.now(),x:'Weekly van check submitted'+(low.length?` — low: ${low.map(i=>i.name).join(', ')}`:'')});save();render();toast(low.length?low.length+' low item(s) added to the shopping list':'Van check submitted')}});
+
+/* ============ DASHBOARDS ============ */
+function pgDSales(){
+ const F=U.df=U.df||{sm:'all',q:'',days:0},cut=F.days?Date.now()-F.days*DAY:0,txt=F.q.toLowerCase(),now=Date.now();
+ const Q=S.quotes.filter(q=>(F.sm==='all'||q.owner===F.sm)&&q.created>=cut&&(!txt||`${q.customer.name} ${q.customer.address} ${q.customer.company}`.toLowerCase().includes(txt)));
+ const J=Q.filter(q=>q.jobId).map(q=>getJob(q.jobId)).filter(Boolean),sum=a=>a.reduce((x,q)=>x+qTotal(q),0);
+ const open=Q.filter(q=>q.status!=='job'),sent=Q.filter(q=>q.status!=='draft'),won=Q.filter(q=>q.status==='job'),openJ=J.filter(j=>j.stage!=='done'),rate=sent.length?won.length/sent.length:0;
+ const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push({y:d.getFullYear(),m:d.getMonth(),l:d.toLocaleString([],{month:'short'}),qv:0,wv:0})}
+ Q.forEach(q=>{const d=new Date(q.created),b=months.find(x=>x.y===d.getFullYear()&&x.m===d.getMonth());if(b){b.qv+=qTotal(q);if(q.status==='job')b.wv+=qTotal(q)}});
+ const sms=ROLES.filter(r=>r.id.startsWith('sales')&&r.id!=='salesmgr').map(r=>{const qs=Q.filter(q=>q.owner===r.id),w=qs.filter(q=>q.status==='job'),s=qs.filter(q=>q.status!=='draft'),days=w.map(q=>getJob(q.jobId)).filter(Boolean).map(j=>(j.readyAt-getQuote(j.qid).created)/DAY);return{n:r.n,cnt:qs.length,val:sum(qs),won:w.length,wonV:sum(w),rate:s.length?w.length/s.length:0,openV:sum(qs.filter(q=>q.status!=='job'&&q.status!=='draft')),avgD:days.length?days.reduce((a,b)=>a+b,0)/days.length:0}});
+ const mat={},cli={},cut2={},ed={};
+ Q.forEach(q=>{const s=slabOf(q.slabs[0]);const m=s?s.mat:'(none)';mat[m]=(mat[m]||0)+sqft(q.sketch);const c=q.customer.address||q.customer.name||'?';cli[c]=(cli[c]||0)+qTotal(q);q.sketch.cutouts.forEach(x=>cut2[CUT[x.type].n]=(cut2[CUT[x.type].n]||0)+1);const e=edgeTotals(q.sketch);for(const t in e)ed[EDGE[t].n]=(ed[EDGE[t].n]||0)+e[t]/12});
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,v],i)=>({l,v,c:PAL[i%8]}));
+ const stale=Q.filter(q=>q.status==='sent'&&now-q.updated>5*DAY).sort((a,b)=>qTotal(b)-qTotal(a)),bestS=sms.filter(x=>x.cnt>2).sort((a,b)=>b.rate-a.rate)[0],bigOpen=open.filter(q=>q.status!=='draft').sort((a,b)=>qTotal(b)-qTotal(a))[0];
+ const waitDep=J.filter(j=>j.stage==='template'&&j.deposit===false),waitPay=J.filter(j=>j.stage==='install'&&!j.paid);
+ const stageCnt=['template','program','cut','polish','install','done'].map((s,i)=>({l:STAGE_N[s],v:J.filter(j=>j.stage===s).length,c:PAL[i]}));
+ const avgSq=J.length?J.reduce((a,j)=>a+sqft(j.sketch),0)/J.length:0,closeDays=won.map(q=>getJob(q.jobId)).filter(Boolean).map(j=>(j.readyAt-getQuote(j.qid).created)/DAY),avgClose=closeDays.length?closeDays.reduce((a,b)=>a+b,0)/closeDays.length:0;
+ const ins=[];
+ if(stale.length)ins.push(`${stale.length} sent quote(s) worth <b>${money(sum(stale))}</b> have had no reply for 5+ days — follow up (biggest: ${esc(stale[0].customer.address||stale[0].customer.name)} ${money(qTotal(stale[0]))}).`);
+ if(bestS)ins.push(`<b>${esc(bestS.n)}</b> has the best close rate at ${Math.round(bestS.rate*100)}%.`);
+ if(bigOpen)ins.push(`Largest open quote: #${bigOpen.num} ${esc(bigOpen.customer.address||bigOpen.customer.name)} — ${money(qTotal(bigOpen))} (${QSTAT[bigOpen.status]}).`);
+ if(waitDep.length)ins.push(`${waitDep.length} job(s) worth ${money(sum(waitDep.map(j=>({lines:j.lines}))))} are held up waiting for a deposit.`);
+ if(waitPay.length)ins.push(`${waitPay.length} finished job(s) are ready to install but unpaid — ${money(sum(waitPay.map(j=>({lines:j.lines}))))} blocked.`);
+ const tm=Object.entries(mat).sort((a,b)=>b[1]-a[1])[0];if(tm)ins.push(`Most-quoted material: <b>${esc(tm[0])}</b> (${fmt(tm[1])} sq ft).`);
+ if(avgClose)ins.push(`Quotes that win take on average <b>${fmt(avgClose)} days</b> to become jobs; average job is ${fmt(avgSq)} sq ft.`);
+ const rows=Q.slice().sort((a,b)=>b.created-a.created).slice(0,25);
+ return `<div class="row sb"><div><h1>Sales dashboard</h1><p class="sub">Every quote, job and client — filter by salesman or address</p></div>${S.quotes.some(q=>q.demo)?'<button class="btn danger" data-act="clearDemo">Remove sample data</button>':'<button class="btn" data-act="demoData">Load sample business data</button>'}</div>
+ <div class="card"><div class="row"><div><label class="f">Salesman</label><select data-ch="dfsm"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${F.sm===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>
+ <div><label class="f">Address / customer</label><input data-ch="dfq" value="${esc(F.q)}" placeholder="search…" style="width:220px"></div><div><label class="f">Period</label><select data-ch="dfdays">${[[0,'All time'],[30,'Last 30 days'],[90,'Last 90 days'],[180,'Last 6 months']].map(([v,l])=>`<option value="${v}" ${F.days===v?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
+ <div class="kpis">${k(open.length,'Open quotes')}${k(money(sum(open)),'Open quote value')}${k(openJ.length,'Open jobs')}${k(won.length,'Quotes won → jobs')}${k(Math.round(rate*100)+'%','Close rate (sent → job)')}${k(money(sum(won)),'Won value')}${k(Q.length?money(sum(Q)/Q.length):'—','Avg quote')}${k(S.issues.filter(i=>i.status==='open').length,'Open install issues')}</div>
+ <div class="g2"><div class="card"><h2>Quote value by month</h2>${cols(months.map(x=>({l:x.l,v:x.qv})),short)}</div><div class="card"><h2>Won value by month</h2>${cols(months.map(x=>({l:x.l,v:x.wv,c:'#16a34a'})),short)}</div>
+ <div class="card"><h2>Sales funnel</h2>${hbar([{l:'Quotes created',v:Q.length,c:'#64748b'},{l:'Sent',v:sent.length,c:'#0ea5e9'},{l:'Deposit / job',v:Q.filter(q=>['deposit_paid','job'].includes(q.status)).length,c:'#f59e0b'},{l:'Job started',v:won.length,c:'#16a34a'}])}</div><div class="card"><h2>Jobs by station</h2>${hbar(stageCnt)}</div></div>
+ <div class="card" style="overflow:auto"><h2>Salesman leaderboard</h2><table><tr><th>Salesman</th><th>Quotes</th><th>Quoted</th><th>Won</th><th>Won value</th><th>Open pipeline</th><th>Close rate</th><th>Avg days to win</th></tr>${sms.map(x=>`<tr><td><b>${x.n}</b></td><td>${x.cnt}</td><td>${money(x.val)}</td><td>${x.won}</td><td>${money(x.wonV)}</td><td>${money(x.openV)}</td><td>${Math.round(x.rate*100)}%</td><td>${x.avgD?fmt(x.avgD):'—'}</td></tr>`).join('')}</table></div>
+ <div class="card"><h2>🧠 Insights</h2>${ins.map(t=>`<div class="item" style="cursor:default"><span>${t}</span></div>`).join('')||'<p class="muted">Not enough data yet — load sample business data to see insights.</p>'}</div>
+ <div class="g2"><div class="card"><h2>Material by sq ft quoted</h2>${hbar(top(mat),v=>fmt(v)+' sf')}</div><div class="card"><h2>Top addresses by value</h2>${hbar(top(cli),short)}</div>
+ <div class="card"><h2>Cutouts requested</h2>${hbar(top(cut2))}</div><div class="card"><h2>Edge work (lineal ft)</h2>${hbar(top(ed),v=>fmt(v)+' ft')}</div></div>
+ <div class="card" style="overflow:auto"><h2>Quotes (${Q.length}) — newest 25</h2><table><tr><th>#</th><th>Address</th><th>Contact</th><th>Salesman</th><th>Status</th><th>Total</th><th>Age</th></tr>${rows.map(q=>`<tr style="cursor:pointer" data-act="openQuote" data-id="${q.id}"><td>${q.num}</td><td>${esc(q.customer.address)}</td><td>${esc(q.customer.name)}</td><td>${esc(ownerName(q.owner))}</td><td><span class="badge b-${q.status}">${QSTAT[q.status]}</span></td><td>${money(qTotal(q))}</td><td>${ago(q.created)}</td></tr>`).join('')}</table></div>`}
+function pgDShop(){
+ const now=Date.now(),act=S.jobs.filter(j=>j.stage!=='done'),al=alerts();
+ const since=j=>({template:j.readyAt,program:j.progAt,cut:j.cutAt,polish:j.polishAt,install:j.installAt}[j.stage]||j.readyAt);
+ const avg=(a,b)=>{const d=S.jobs.filter(j=>j[a]&&j[b]&&j[b]>j[a]).map(j=>(j[b]-j[a])/DAY);return d.length?d.reduce((x,y)=>x+y,0)/d.length:0};
+ const times=[{l:'Templating',v:avg('readyAt','progAt')},{l:'Programming',v:avg('progAt','cutAt')},{l:'Cutting',v:avg('cutAt','polishAt')},{l:'Polishing',v:avg('polishAt','installAt')},{l:'Install',v:avg('installAt','doneAt')}].map((x,i)=>({...x,c:PAL[i]}));
+ const slabsBy={};S.slabs.forEach(s=>{const k=({ordered:'On order',arrived:'Arrived – not scanned',in_stock:s.rem?'Remnants in stock':'Slabs in stock',used:'Used'})[s.status];slabsBy[k]=(slabsBy[k]||0)+1});
+ const tdue=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t)));
+ const board=['template','program','cut','polish','install'].map(s=>`<div class="col"><h4>${STAGE_N[s]} (${act.filter(j=>j.stage===s).length})</h4>${act.filter(j=>j.stage===s).map(j=>`<div class="jc" ${now-since(j)>3*DAY?'style="border-color:#ef4444"':''}><b>${esc(jt(j))}</b><div class="muted">${ago(since(j))} here${j.returned?' · ⚠ returned':''}${s==='template'&&j.deposit===false?' · no deposit':''}${s==='install'&&!j.paid?' · unpaid':''}</div></div>`).join('')}</div>`).join('');
+ const where=act.map(j=>{const ps=j.sketch.pieces,P=j.pol&&j.pol.pieces||{},cs2=j.cut&&j.cut.slabs||{};return `<tr><td><b>${esc(jt(j))}</b></td><td>${STAGE_N[j.stage]}${j.returned?' ⚠':''}</td><td>${j.slabs.map(id=>{const s=slabOf(id),c=cs2[id];return s?`<div class="small">${esc(id)} ${c&&c.done?'<span class="badge b-ok">cut</span>':c&&c.scanned?'<span class="badge b-warn">on table</span>':slabChip(s)}</div>`:''}).join('')}</td><td>${j.polishAt?`${Object.keys(P).length}/${ps.length} polished`:'—'}</td><td>${ago(since(j))}</td></tr>`}).join('');
+ return `<h1>Shop dashboard</h1><p class="sub">Where every job, slab and piece is right now</p>
+ <div class="kpis">${k(act.length,'Active jobs')}${k(act.filter(j=>j.stage==='template').length,'Waiting to template')}${k(act.filter(j=>['cut','polish'].includes(j.stage)).length,'In cutting / polishing')}${k(act.filter(j=>j.stage==='install').length,'Waiting to install')}${k(S.slabs.filter(s=>s.status==='arrived').length,'Slabs to scan in')}${k(S.issues.filter(i=>i.status==='open').length,'Open issues')}${k(tdue.length,'Routine tasks due')}${k(S.items.filter(i=>i.qty<=i.min).length,'Low-stock items')}</div>
+ ${al.length?`<div class="card"><h2>🔔 Needs attention</h2>${al.map(x=>`<div class="item" data-act="alertGo" data-p="${x.p}"><span>${x.lvl==='bad'?'🔴':x.lvl==='warn'?'🟠':'🔵'} ${esc(x.t)}</span><span class="muted small">open ›</span></div>`).join('')}</div>`:''}
+ <div class="card"><h2>Pipeline</h2><div class="board">${board}</div><p class="small muted">Red outline = in the same station for 3+ days. Use each station’s queue to reorder (▲▼).</p></div>
+ <div class="card" style="overflow:auto"><h2>Where are the slabs and pieces?</h2><table><tr><th>Address</th><th>Station</th><th>Slabs</th><th>Pieces</th><th>Time in station</th></tr>${where||'<tr><td colspan="5" class="muted">No active jobs.</td></tr>'}</table></div>
+ <div class="g2"><div class="card"><h2>Average days in each station</h2>${hbar(times,v=>v?fmt(v)+' d':'–')}<p class="small muted">The longest bar is your bottleneck.</p></div><div class="card"><h2>Slab inventory</h2>${hbar(Object.entries(slabsBy).map(([l,v],i)=>({l,v,c:PAL[i]})))}</div></div>
+ <div class="g2"><div class="card"><h2>Today’s routines</h2>${S.tasks.filter(t=>t.freq==='daily'||['due','overdue'].includes(taskStatus(t))).map(t=>`<div class="small">${taskStatus(t)==='done'?'✅':'⬜'} ${esc(t.name)} <span class="muted">${esc(t.area)}</span></div>`).join('')}</div>
+ <div class="card"><h2>Van & tools</h2><div class="small">Weekly check: ${S.van.lastCheck?dt(S.van.lastCheck):'never'}</div>${S.van.items.filter(i=>i.tool&&i.out).map(i=>`<div class="small">🔧 ${esc(i.name)} out with ${esc(i.out.by)}</div>`).join('')}${S.lost.filter(l=>!l.found).map(l=>`<div class="small">🔴 Lost: ${esc(l.name)}</div>`).join('')}</div></div>`}
+Object.assign(A,{});
+document.addEventListener('change',e=>{const el=e.target,c=el.dataset&&el.dataset.ch;if(!c||!c.startsWith('df'))return;const F=U.df=U.df||{sm:'all',q:'',days:0};if(c==='dfsm')F.sm=el.value;else if(c==='dfdays')F.days=+el.value;else F.q=el.value;render();if(c==='dfq'){const i=$('[data-ch=dfq]');i.focus();i.setSelectionRange(99,99)}});
+
+/* ---- demo business data ---- */
+function demoData(){
+ const names=['Rivera','Chen','Okafor','Patel','Nguyen','Kowalski','Haddad','Silva','Brooks','Tanaka','Murphy','Dubois','Garcia','Lindqvist','Reyes'],streets=['Maple Ln','Oak St','Cedar Ct','Birch Ave','Harbor Rd','Summit Dr','Willow Way','Pine Hill Rd'],owners=['sales1','sales2','sales3'],now=Date.now(),mats=S.slabs.filter(s=>!s.rem&&s.status==='in_stock');
+ for(let i=0;i<44;i++){
+  const created=now-Math.random()*165*DAY,q={id:uid(),num:++S.seq.q,owner:rand(owners),status:'draft',created,updated:created,customer:{name:rand(names)+' '+String.fromCharCode(65+i%26)+'.',company:'',phone:'555-01'+(10+i),email:'',address:(100+i*13)+' '+rand(streets),pref:rand(['sms','whatsapp','email'])},sketch:emptySketch(),lines:[],slabs:[],notes:'',tplItems:[],bring:[],area:'Main area',when:'now',pid:uid(),dep:{pct:50,amt:0},log:[{t:created,x:'Quote started'}],demo:true};
+  const n=1+Math.floor(Math.random()*3);for(let p=0;p<n;p++){const w=rand([48,72,96,120]),h=rand([25.5,26,38,30]),pc=newRect(q.sketch,p*140,0,w,h);if(Math.random()<.35)pc.edges[1]='miter';if(Math.random()<.25)pc.edges[2]='bullnose';if(Math.random()<.3)pc.edges[0]='splash';q.sketch.pieces.push(pc);if(Math.random()<.6)q.sketch.cutouts.push({id:uid(),type:rand(['sink','sink','cooktop','garbage','faucet']),x:p*140+8,y:3,w:30,h:18})}
+  const m=rand(mats),pi=S.price.find(x=>x.cat===m.type)||S.price[0];q.slabs=[m.id];q.lines=[{id:uid(),desc:pi.name,qty:Math.round(sqft(q.sketch)*10)/10,unit:'sqft',price:pi.price},{id:uid(),desc:'Installation',qty:Math.round(sqft(q.sketch)*10)/10,unit:'sqft',price:15}];
+  const r=Math.random();q.status=r<.1?'draft':r<.32?'sent':r<.42?'deposit_requested':r<.5?'deposit_paid':'job';
+  if(q.status!=='draft')q.updated=created+Math.random()*3*DAY;
+  if(q.status==='job'){q.status='deposit_paid';const j=createJob(q);q.status='job';q.jobId=j.id;j.demo=true;
+   const st=rand(['template','program','cut','polish','install','install','done','done','done']),idx=['template','program','cut','polish','install','done'].indexOf(st);
+   let t=Math.min(now-1e5,created+(1+Math.random()*4)*DAY);j.readyAt=t;if(Math.random()<.1&&st==='template')j.deposit=false;
+   const step=()=>t=Math.min(now-1e4,t+(.3+Math.random()*2.2)*DAY);
+   if(idx>=1){j.progAt=step()}if(idx>=2){j.cutAt=step();j.slabs.forEach(id=>{const c=cs(j,id);c.done=true;c.scanned=true})}
+   if(idx>=3){j.polishAt=step();j.cutDoneAt=j.polishAt}if(idx>=4){j.polDone=true;j.installAt=step();j.paid=Math.random()<.6}
+   if(idx>=5){j.paid=true;j.doneAt=step()}j.stage=st;if(st==='polish'){j.pol={pieces:{},meas:{},notes:'',issues:''};j.sketch.pieces.slice(0,Math.floor(Math.random()*j.sketch.pieces.length)).forEach(p=>j.pol.pieces[p.id]=now-1e6)}
+   j.tplDate=new Date(j.readyAt+2*DAY).toISOString().slice(0,10);j.instDate=new Date((j.installAt||j.readyAt+8*DAY)+2*DAY).toISOString().slice(0,10)}
+  S.quotes.push(q)}
+ save()}
+Object.assign(A,{demoData:()=>{demoData();render();toast('Sample business data loaded')},clearDemo:()=>{const ids=S.quotes.filter(q=>q.demo).map(q=>q.id);S.quotes=S.quotes.filter(q=>!q.demo);S.jobs=S.jobs.filter(j=>!j.demo);save();render();toast('Sample data removed')}});
+
+const PAGES={quotes:()=>U.id?pgQuote():pgQuotes(),tpl:()=>U.id?pgTplJob():pgTplList(),prog:()=>U.id?pgProgJob():pgProgList(),cut:()=>U.id?pgCutJob():pgCutList(),pol:()=>U.id?pgPolJob():pgPolList(),inst:()=>U.id?pgInstJob():pgInstList(),pay:pgPay,issues:pgIssues,dsales:pgDSales,dshop:pgDShop,rout:pgRout,van:pgVan,inv:pgInv};
+
+/* ============ AREAS (rooms / projects) + SLAB ORDERS & PRICE CHECK ============ */
+const qpid=q=>q.pid||q.id,sibs=q=>S.quotes.filter(x=>qpid(x)===qpid(q));
+const areaOf=q=>q.area||'Main area';
+function areasBar(q,ro){
+ const sb=sibs(q).sort((a,b)=>a.num-b.num),tot=sb.reduce((a,x)=>a+qTotal(x),0);
+ return `<div class="card"><div class="row sb"><h2>Project areas at this address</h2><span class="muted small">${sb.length} area(s) · project total <b>${money(tot)}</b></span></div>
+ <div class="row" style="margin-bottom:10px">${sb.map(x=>`<button class="tabs-chip btn ${x.id===q.id?'pri':''}" data-act="openQuote" data-id="${x.id}">#${x.num} ${esc(areaOf(x))} <span class="small">· ${x.when==='later'?'later':'now'} · ${QSTAT[x.status]}</span></button>`).join('')}${ro?'':'<button class="btn" data-act="addArea">＋ Add another area / room</button>'}</div>
+ <div class="grid"><div><label class="f">This area / room (Kitchen, Master bath, Outdoor kitchen…)</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div><div><label class="f">When will this area be done?</label><select data-f="q.when" ${ro?'disabled':''}><option value="now" ${q.when!=='later'?'selected':''}>Now</option><option value="later" ${q.when==='later'?'selected':''}>Later</option></select></div></div>
+ <p class="small muted">Each area has its own drawing, slabs, pricing and job — do the kitchen now and the bath later. Use “New quote” on the list for a different address or client.</p></div>`}
+function pgQuotes(){
+ const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
+ const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
+ const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}${q.when==='later'?' · <b>later</b>':''}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1 · grouped by address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
+ ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
+Object.assign(A,{addArea:()=>{const q=getQuote(U.id),n=newQuote();n.owner=q.owner;n.pid=qpid(q);q.pid=qpid(q);n.customer=JSON.parse(JSON.stringify(q.customer));n.area='New area';n.log=[{t:Date.now(),x:'Area added to project (from #'+q.num+')'}];save();go('quotes',n.id)}});
+/* slab orders */
+const orderFields=o=>`<h3>Order details</h3><div class="grid"><div><label class="f">Who ordered it?</label><select id="oo-by"><option value="shop" ${o.by!=='client'?'selected':''}>Slabstone orders it (general order)</option><option value="client" ${o.by==='client'?'selected':''}>The client ordered it</option></select></div><div><label class="f">Supplier</label><input id="oo-sup" value="${esc(o.supplier||'')}"></div><div><label class="f">PO / order #</label><input id="oo-po" value="${esc(o.po||'')}"></div><div><label class="f">Expected slab cost ($) the quote assumed</label><input id="oo-exp" type="number" value="${o.expected||''}"></div></div>`;
+const readOrder=()=>({by:$('#oo-by').value,supplier:$('#oo-sup').value,po:$('#oo-po').value,expected:num($('#oo-exp').value)});
+function orderLine(s){const o=s.order;if(!o)return s.status==='in_stock'?'':'<div class="small muted">No order details yet</div>';
+ return `<div class="small">🧾 ${o.by==='client'?'Ordered by client':'Ordered by Slabstone'} · ${esc(o.supplier||'supplier ?')}${o.po?' · PO '+esc(o.po):''}${o.by==='shop'?' · expected '+money(o.expected||0):''}${o.processed?` · <b>invoice ${money(o.actual||0)}</b>`:''} ${o.processed&&o.by==='shop'?(o.checked?'<span class="badge b-ok">price checked</span>':'<span class="badge b-warn">price not checked</span>'):''}</div>`}
+const orderBtns=(s,ro)=>ro?'':`<button class="btn sm" data-act="orderInfo" data-id="${s.id}">${s.order?'Order details':'Mark ordered'}</button>${s.order&&!s.order.processed?`<button class="btn sm" data-act="orderActual" data-id="${s.id}">Order processed…</button>`:''}`;
+function priceBanner(q,ro){return q.slabs.map(slabOf).filter(s=>s&&s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').map(s=>{const v=(s.order.actual||0)-(s.order.expected||0);return `<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>💲 Price check — ${esc(s.id)} ${esc(s.mat)}</b><p>Expected slab cost ${money(s.order.expected||0)}; the order came back at ${money(s.order.actual||0)} → <b>${v>0?'+':''}${money(v)}</b> ${v===0?'(no change)':v>0?'(more than we quoted)':'(less than we quoted)'}.</p>${ro?'':`<div class="row">${v?`<button class="btn pri" data-act="priceAdjust" data-id="${s.id}">Adjust quote by ${v>0?'+':''}${money(v)} & tell the customer</button>`:''}<button class="btn" data-act="priceKeep" data-id="${s.id}">${v?'Keep quote price as is':'Confirm price matches'}</button></div>`}</div>`}).join('')}
+const orderQuote=s=>(s.order&&getQuote(s.order.qid))||S.quotes.find(q=>q.slabs.includes(s.id));
+function ordersCard(){
+ const list=S.slabs.filter(s=>s.order&&s.status!=='used'||s.order&&s.order.processed&&!s.order.checked);
+ return `<div class="card" style="overflow:auto"><h2>Slab orders & price checks</h2><p class="small muted">When an order is processed, enter the real price. The salesman then compares it with the quote and adjusts it if needed.</p><table><tr><th>Slab</th><th>Quote / address</th><th>By</th><th>Supplier · PO</th><th>Expected</th><th>Invoice</th><th>Status</th><th></th></tr>${list.map(s=>{const q=orderQuote(s),o=s.order;return `<tr><td><b>${esc(s.id)}</b> ${esc(s.mat)}</td><td>${q?`#${q.num} ${esc(q.customer.address)}`:'—'}</td><td>${o.by==='client'?'Client':'Slabstone'}</td><td>${esc(o.supplier||'')} ${esc(o.po||'')}</td><td>${o.by==='shop'?money(o.expected||0):'—'}</td><td>${o.processed?money(o.actual||0):'—'}</td><td>${o.processed?(o.by==='client'||o.checked?'<span class="badge b-ok">Done</span>':'<span class="badge b-warn">Price check needed</span>'):'<span class="badge">Awaiting processing</span>'}</td><td>${!o.processed?`<button class="btn sm" data-act="orderActual" data-id="${s.id}">Order processed…</button>`:q&&!o.checked&&o.by==='shop'&&role().nav.includes('quotes')?`<button class="btn sm pri" data-act="openQuote" data-id="${q.id}">Check quote</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="muted">No orders yet.</td></tr>'}</table></div>`}
+Object.assign(A,{orderInfo:d=>{const s=slabOf(d.id);modal('Order details — '+esc(s.id),`<p><b>${esc(s.mat)}</b> · ${s.w}×${s.h}</p>${orderFields(s.order||{})}`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveOrder" data-id="'+s.id+'">Save</button>')},
+ saveOrder:d=>{const s=slabOf(d.id),q=U.page==='quotes'&&U.id?getQuote(U.id):null;s.order=Object.assign({actual:null,processed:false,checked:false,orderedAt:Date.now(),qid:q?q.id:null},s.order||{},readOrder());if(s.status==='in_stock'&&!s.order.processed&&s.order.orderedAt===undefined)s.status='ordered';if(q)qlog(q,`Slab ${s.id} order recorded (${s.order.by==='client'?'by client':'by Slabstone'})`);save();closeModal();render()},
+ orderActual:d=>{const s=slabOf(d.id);modal('Order processed — '+esc(s.id),`<p>${esc(s.mat)} · ${esc(s.order.supplier||'')} ${esc(s.order.po||'')}</p>${s.order.by==='client'?'<p class="muted">Client-ordered slab: just mark it processed.</p>':`<p>Expected cost: <b>${money(s.order.expected||0)}</b></p><label class="f">Actual price on the order / invoice ($)</label><input id="oa" type="number" value="${s.order.expected||''}">`}`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveActual" data-id="'+s.id+'">Save</button>')},
+ saveActual:d=>{const s=slabOf(d.id),o=s.order;o.processed=true;o.processedAt=Date.now();if(o.by==='client'){o.checked=true;o.actual=0}else o.actual=num(($('#oa')||{}).value);save();closeModal();render();toast(o.by==='shop'&&o.actual!==o.expected?'Price differs from the quote — salesman needs to check it':'Order recorded')},
+ priceAdjust:d=>{const s=slabOf(d.id),q=orderQuote(s),v=s.order.actual-s.order.expected;if(!q)return;const ln={id:uid(),desc:`Slab price adjustment — ${s.id} ${s.mat}`,qty:1,unit:'each',price:v};q.lines.push(ln);const j=q.jobId&&getJob(q.jobId);if(j)j.lines.push({...ln,id:uid()});s.order.checked=true;s.order.adjusted=v;qlog(q,`Quote adjusted ${v>0?'+':''}${money(v)} after order price check`);notify(q,'priceChange',v);save();render();toast('Quote adjusted — customer message queued')},
+ priceKeep:d=>{const s=slabOf(d.id),q=orderQuote(s);s.order.checked=true;if(q)qlog(q,`Order price checked for ${s.id}: kept quote price`);save();render()}});
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
@@ -607,19 +948,19 @@ function setPath(el){
  for(let i=1;i<segs.length-1;i++){if(o[segs[i]]==null)o[segs[i]]={};o=o[segs[i]]}
  const key=segs[segs.length-1];let v;
  if(el.type==='checkbox')v=el.checked;else if(el.type==='radio'){if(!el.checked)return false;v=el.value}else if(el.type==='number'||el.dataset.num)v=num(el.value);else v=el.value;
- o[key]=v;if(segs[0]==='q')root.updated=Date.now();return true;
+ o[key]=v;if(segs[0]==='q'){root.updated=Date.now();if(segs[1]==='customer')sibs(root).forEach(x=>{if(x!==root)x.customer[key]=v})}return true;
 }
 function onField(e){const el=e.target.closest('[data-f]');if(!el)return;if(!setPath(el))return;save();
  if(e.type==='change'&&el.dataset.re){const y=scrollY;render();scrollTo(0,y)}else refreshLive()}
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 document.addEventListener('change',e=>{
  const el=e.target;
- if(el.dataset.ch==='role'){S.role=el.value;save();U.id=null;U.page=role().nav[0];render()}
+ if(el.dataset.ch==='role'){S.role=el.value;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()}
  else if(el.dataset.ch==='sfilter'){U.sf=el.value;slabPickerModal();const i=$('#sf');i.focus();i.setSelectionRange(99,99)}
  else if(el.dataset.ch==='sfilter2'){U.sf2=el.value;render();const i=$('[data-ch=sfilter2]');i.focus();i.setSelectionRange(99,99)}
  else if(el.dataset.ch==='depCalc'){const q=getQuote(U.id),p=num(el.value);$('#damt').textContent=money(qTotal(q)*p/100);$('#dmsg').textContent=depText(q,p)}
  else if(el.dataset.photo){const kind=el.dataset.photo,files=[...el.files];Promise.all(files.map(readPhoto)).then(srcs=>{const j=getJob(U.id);srcs=srcs.filter(Boolean);
-  if(kind==='tpl')srcs.forEach(s=>j.photos.push({id:uid(),src:s,t:Date.now()}));else if(kind.startsWith('rem:')&&srcs[0])cs(j,kind.slice(4)).photo=srcs[0];
+  if(kind==='tpl')srcs.forEach(s=>j.photos.push({id:uid(),src:s,t:Date.now()}));else if(kind==='inst'){j.inst=j.inst||{got:{},taken:{},pieces:{},photos:[],notes:''};srcs.forEach(s=>j.inst.photos.push({id:uid(),src:s,t:Date.now()}))}else if(kind.startsWith('rem:')&&srcs[0])cs(j,kind.slice(4)).photo=srcs[0];
   save();const y=scrollY;render();scrollTo(0,y)})}
 });
 
