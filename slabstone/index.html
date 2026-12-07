@@ -1725,6 +1725,9 @@ header{padding:8px 12px!important;gap:8px!important;flex-wrap:nowrap!important}h
 #gsearch{position:fixed!important;left:10px!important;right:128px!important;top:auto!important;bottom:10px!important;width:auto!important;margin:0!important;z-index:45}#gsearch input{background:#14302b!important;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);padding:11px 14px 11px 36px!important;font-size:16px!important}#gsearch .gi{top:11px!important}#gsres{top:auto!important;bottom:48px!important}
 #app{padding-bottom:64px}.card table,.pane table{display:block;overflow-x:auto;max-width:100%}.tline{min-width:640px}.trk{overflow-x:auto}input,select,textarea{font-size:16px!important}.btn{min-height:40px}.ov{top:var(--hh,58px)}
 #toast{max-width:92vw}}`;document.head.appendChild(st)}
+{const b=document.createElement('button');b.id='rzreset';b.textContent='↺ Reset layout';b.setAttribute('data-rzreset','1');b.style.cssText='position:fixed;right:150px;bottom:8px;z-index:60;font:12px system-ui;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer;display:none';document.body.appendChild(b);
+ b.onclick=()=>{COLS={};try{localStorage.removeItem(COLKEY)}catch(e){}applyCols()};
+ const _ac=applyCols;applyCols=function(){_ac();b.style.display=Object.values(COLS).some(v=>v!=null)&&colsWide()?'block':'none'}}
 applyCols();
 /* ====== cuts on the remainder sketch ====== */
 function remCuts(j,c){j.cut.lines=j.cut.lines||[];const ps=(c.sketch&&c.sketch.pieces)||[];if(!ps.length)return '';
@@ -1803,7 +1806,7 @@ const lineIcons={
   person:'M16 7a4 4 0 1 1-8 0a4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
   receive:'M3 12h5l2 3h4l2-3h5v8H3z M12 3v9 M8 8l4 4 4-4', owner:'M3 7l5 5 4-7 4 7 5-5-3 12H6z',
   plus:'M12 5v14 M5 12h14', close:'M6 6l12 12 M18 6L6 18', reset:'M4 11a8 8 0 1 1 2 7 M4 5v6h6',
-  pan:'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3-3',
+  pan:'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3',
   rectangle:'M3 6h18v12H3z', shape:'M6 4h11l4 8-4 8H6l-3-8z',
   cutout:'M4 4h16v16H4z M8 8h8v8H8z', minus:'M5 12h14'
 };
