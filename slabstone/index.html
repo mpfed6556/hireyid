@@ -86,6 +86,16 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .lbl{border:2px solid #000;border-radius:6px;padding:8px;break-inside:avoid;background:#fff}.lbl .lh{display:flex;justify-content:space-between;align-items:center}.lbl .num{font-size:34px;font-weight:900}
 .lbl svg{width:100%;height:120px;background:#fafafa;border:1px solid #ddd;margin:4px 0}
 @media print{body>*:not(#print){display:none!important}#print .noprint{display:none}#print{position:static;padding:0}}
+/* ---- green design update ---- */
+:root{--ink:#14302b;--mut:#5b6f69;--bg:#edf1ee;--line:#d7e0db;--acc:#176b5b;--acc2:#0f4a3f}
+header{background:#17302b}.shell,.shell.split{grid-template-columns:236px minmax(0,1fr)}.shell.split{grid-template-columns:236px minmax(300px,430px) minmax(0,1fr)}
+.side{display:block;padding:14px 10px;background:#f7faf8}.side .sh{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6b7f78;font-weight:700;padding:14px 10px 6px}.side .sh:first-child{padding-top:2px}
+.tile{flex-direction:row;justify-content:flex-start;gap:10px;min-height:0;width:100%;padding:8px 10px;margin:1px 0;border:1px solid transparent;border-radius:10px;background:transparent;font-size:13.5px;font-weight:600}
+.tile:hover{background:#e8f0ec;border-color:transparent}.tile{text-align:left}.tile.on{background:#dcebe3;border-color:#b7d3c5;color:#0f4a3f}.tile .ic{font-size:16px;width:20px;text-align:center}
+.tile .ct{position:static;margin-left:auto;background:#cfe3d8;color:#0f4a3f}
+.btn.pri,.btn.ok{background:#176b5b;border-color:#176b5b;color:#fff}.drole.on{background:#176b5b}.pane.list{background:#f3f6f4}
+body.dock .shell .side{padding:8px 6px}body.dock .side .sh{display:none}body.dock .tile{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:10px}body.dock .tile .ct{position:absolute;margin:0}
+body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -352,7 +362,7 @@ function render(){
  if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
  const P=U.page,old={};document.querySelectorAll('.pane').forEach(e=>old[e.className.split(' ').pop()]=e.scrollTop);
  const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
- const cn=tileCounts(),side=`<aside class="side">${role().nav.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</aside>`;
+ const cn=tileCounts(),side=`<aside class="side">${[['Overview',['tasks','dsales','dshop','sched']],['Job stages',['quotes','tpl','prog','cut','pol','inst']],['Operations',['pay','issues','rout','van','inv']]].map(([h,ks])=>{const l=role().nav.filter(n=>ks.includes(n));return l.length?`<div class="sh">${h}</div>`+l.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join(''):''}).join('')}</aside>`;
  let body;
  if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det='';else if(P!=='quotes'&&getJob(U.id))det=projectBar(getJob(U.id),P)+det}const list=SPLIT[0]();
   body=`<div class="shell split ${U.id?'has-detail':''}">${side}<section class="pane list">${list}</section><section class="pane detail">${det||placeholder}</section></div>`}
@@ -426,11 +436,12 @@ function pgQuote(){
   est:`${estimateCard(q)}`};
  if(!q.customer.address&&!q.customer.name&&U.qsec===undefined)U.qsec='contact';
  const PILL=[['areas','🏠 Rooms & areas'],['contact','👤 '+esc(q.customer.name||'Contact')+' · '+esc(q.customer.address||'no address')],['mat','🧱 Material & slabs'+(q.slabs.length?' · '+q.slabs.length:'')],['sup','🧰 Install supplies'],['price','💲 Pricing · '+money(qTotal(q))],['notes','📝 Templating notes'],['hist','🕘 History'],['est','⏱ Estimate']];
+ U._sec=SEC;U._secT=Object.fromEntries(PILL);
  const pills=`<div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0 10px">${PILL.map(([k,l])=>`<button class="btn sm" style="font-size:11px;padding:2px 9px;border-radius:99px;${U.qsec===k?'background:var(--ink);color:#fff':''}" data-act="qsec" data-k="${k}">${l}</button>`).join('')}</div>`;
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
  <div class="row sb" style="margin:10px 0"><div><h1 style="margin:0">Quote #${q.num}</h1></div>
  <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
-${pills}${SEC[U.qsec]||''}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>${priceBanner(q,ro)}`;
+${pills}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>${priceBanner(q,ro)}`;
 }
 function quoteText(q){
  const L=q.lines.map(l=>`  • ${l.desc} — ${l.qty} ${l.unit} × ${money(num(l.price))} = ${money(num(l.qty)*num(l.price))}`).join('\n');
@@ -1291,8 +1302,45 @@ const RICON={sales1:'🧑‍💼',sales2:'🧑‍💼',sales3:'🧑‍💼',book
 function tasksFor(r){const o=S.role;S.role=r;try{return myTasks().filter(t=>t.lvl!=='info').length}catch(e){return 0}finally{S.role=o}}
 function deptRail(){return `<nav class="dept"><div class="dh">Who’s working?</div>${ROLES.map(r=>{const c=tasksFor(r.id);return `<button class="drole ${r.id===S.role?'on':''}" data-act="setRole" data-r="${r.id}"><span class="ic">${RICON[r.id]||'👤'}</span><span class="dn">${esc(r.n.replace(' (sees everything)','').replace(' (slab scan-in)',''))}</span>${c?`<i class="ct">${c}</i>`:''}</button>`}).join('')}</nav>`}
 A.setRole=d=>{S.role=d.r;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()};
-{const st=document.createElement('style');st.textContent=`.app4{display:grid;grid-template-columns:176px minmax(0,1fr)}.dept{background:#1c1917;color:#e7e5e4;overflow:auto;height:calc(100vh - var(--hh,58px));padding:10px 8px;display:flex;flex-direction:column;gap:4px}.dept .dh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e;padding:4px 8px 6px}.drole{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;font:600 13px system-ui;cursor:pointer}.drole:hover{background:#292524}.drole.on{background:var(--acc);color:#fff}.drole .ic{font-size:16px}.drole .ct{margin-left:auto;background:#fde4d6;color:#9a3412;font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px}header select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}header label.small{font-size:0}@media(max-width:900px){.app4{display:block}.dept{height:auto;flex-direction:row;overflow-x:auto}.drole{white-space:nowrap}}`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`.app4{display:grid;grid-template-columns:176px minmax(0,1fr)}.dept{background:#102621;color:#e7e5e4;overflow:auto;height:calc(100vh - var(--hh,58px));padding:10px 8px;display:flex;flex-direction:column;gap:4px}.dept .dh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e;padding:4px 8px 6px}.drole{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;font:600 13px system-ui;cursor:pointer}.drole:hover{background:#292524}.drole.on{background:var(--acc);color:#fff}.drole .ic{font-size:16px}.drole .ct{margin-left:auto;background:#fde4d6;color:#9a3412;font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px}header select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}header label.small{font-size:0}@media(max-width:900px){.app4{display:block}.dept{height:auto;flex-direction:row;overflow-x:auto}.drole{white-space:nowrap}}`;document.head.appendChild(st)}
 {const _r=render;render=function(){_r();const sh=$('#app .shell');if(sh&&!$('#app .app4')){const w=document.createElement('div');w.className='app4';sh.parentNode.insertBefore(w,sh);w.innerHTML=deptRail();w.appendChild(sh)}}}
+/* ====== NEW QUOTE WIZARD: client → area → start ====== */
+const AREAS=[['🍳','Kitchen'],['🏝','Kitchen island'],['🛁','Master bath'],['🚿','Guest bath'],['🪞','Bathroom vanity'],['🚿','Shower'],['🧺','Laundry'],['🔥','Outdoor kitchen'],['🍸','Bar'],['🪵','Fireplace'],['🏠','Basement'],['➕','Other…']];
+function nqClients(){const m=new Map();visibleQuotes().forEach(q=>{const c=q.customer||{};const key=(c.address||'').trim().toLowerCase()+'|'+(c.name||'').trim().toLowerCase();if(key==='|')return;let x=m.get(key);if(!x){x={name:c.name||'',company:c.company||'',phone:c.phone||'',email:c.email||'',address:c.address||'',pref:c.pref||'sms',pid:qpid(q),areas:[],owner:q.owner};m.set(key,x)}x.areas.push(areaOf(q))});return [...m.values()]}
+function nqList(){const n=U.nq,f=(n.search||'').toLowerCase(),all=n.all=n.all||nqClients(),L=all.filter(c=>(`${c.name} ${c.address} ${c.company} ${c.phone}`).toLowerCase().includes(f));
+ return `<div class="board2" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px"><button class="tile" style="min-height:84px;border:2px dashed var(--acc)" data-act="nqNew"><span class="ic">＋</span><span>New client</span></button>${L.map((c,i)=>`<button class="tile" style="min-height:84px;align-items:flex-start;text-align:left;padding:10px" data-act="nqPick" data-i="${all.indexOf(c)}"><b>${esc(c.name||'(no name)')}</b><span class="small muted" style="font-weight:500">${esc(c.address||'no address')}</span><span class="small muted" style="font-weight:500">${c.areas.length} area${c.areas.length>1?'s':''}: ${esc(c.areas.slice(0,3).join(', '))}</span></button>`).join('')}</div>`}
+function nqOpen(client,step){U.nq={step,client:client||null,search:'',area:'',isNew:!client,form:client?null:{name:'',company:'',phone:'',email:'',address:'',pref:'sms'}};nqShow()}
+function nqShow(){const n=U.nq,c=n.client;let title,body,foot='';
+ if(n.step==='client'){title='New quote · 1 of 3 · Who is it for?';body=`<input id="nq-s" placeholder="Search clients by name, address or phone…" value="${esc(n.search||'')}" autocomplete="off"><div id="nq-list" style="margin-top:10px">${nqList()}</div>`}
+ else if(n.step==='form'){title='New quote · 1 of 3 · New client';const f=n.form;body=`<div class="grid"><div><label class="f">Contact name</label><input id="nq-n" value="${esc(f.name)}"></div><div><label class="f">Company / builder</label><input id="nq-c" value="${esc(f.company)}"></div><div><label class="f">Phone</label><input id="nq-p" type="tel" value="${esc(f.phone)}"></div><div><label class="f">Email</label><input id="nq-e" type="email" value="${esc(f.email)}"></div><div><label class="f">Prefers</label><select id="nq-r">${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${f.pref===k?'selected':''}>${v}</option>`).join('')}</select></div><div style="grid-column:1/-1"><label class="f">Address (the job is named by this) *</label><input id="nq-a" value="${esc(f.address)}"></div></div>`;foot='<button class="btn" data-act="nqBack">← Back</button><button class="btn pri" data-act="nqForm">Next: choose area →</button>'}
+ else{const have=(c&&c.areas)||[];title=`New quote · ${n.isNew||n.step==='area'&&!n.fromList?'2':'2'} of 3 · Which area?`;
+  body=`<p class="small"><b>${esc((c&&c.name)||'')}</b> · ${esc((c&&c.address)||'')}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">${AREAS.map(([ic,nm])=>{const on=n.area===nm||(nm==='Other…'&&n.area&&!AREAS.some(a=>a[1]===n.area)),used=have.includes(nm);return `<button class="tile ${on?'on':''}" data-act="nqArea" data-n="${esc(nm)}"><span class="ic">${ic}</span><span>${nm}</span>${used?'<span class="small muted" style="font-weight:500">already quoted</span>':''}</button>`}).join('')}</div>${n.other?`<label class="f" style="margin-top:10px">Name this area</label><input id="nq-o" value="${esc(n.area==='Other…'?'':n.area)}" placeholder="e.g. Pool house bar">`:''}`;
+  foot=`<button class="btn" data-act="nqBack">← Back</button><button class="btn pri" data-act="nqGo" ${n.area&&n.area!=='Other…'?'':'disabled'}>Start quote →</button>`}
+ modal(title,body,foot);const s=$('#nq-s');if(s){s.focus()}}
+document.addEventListener('input',e=>{const el=e.target;if(!U.nq)return;if(el.id==='nq-s'){U.nq.search=el.value;$('#nq-list').innerHTML=nqList()}
+ if(el.id==='nq-o'){U.nq.area=el.value;const b=$('[data-act=nqGo]');if(b)b.disabled=!el.value.trim()}});
+Object.assign(A,{
+ newQuote:()=>nqOpen(null,'client'),
+ addArea:()=>{const q=getQuote(U.id);if(!q)return;const c={...q.customer,pid:qpid(q),areas:S.quotes.filter(x=>qpid(x)===qpid(q)).map(areaOf),owner:q.owner};nqOpen(c,'area')},
+ nqNew:()=>{U.nq.step='form';U.nq.isNew=true;nqShow()},
+ nqPick:d=>{const c=U.nq.all[+d.i];U.nq.client=c;U.nq.isNew=false;U.nq.step='area';nqShow()},
+ nqBack:()=>{const n=U.nq;if(n.step==='area'&&n.isNew)n.step='form';else n.step='client';nqShow()},
+ nqForm:()=>{const f=U.nq.form={name:$('#nq-n').value.trim(),company:$('#nq-c').value.trim(),phone:$('#nq-p').value.trim(),email:$('#nq-e').value.trim(),pref:$('#nq-r').value,address:$('#nq-a').value.trim()};if(!f.address&&!f.name)return toast('Enter at least an address or a name');U.nq.client={...f,areas:[],pid:null};U.nq.step='area';nqShow()},
+ nqArea:d=>{const n=U.nq;if(d.n==='Other…'){n.other=true;n.area='Other…'}else{n.other=false;n.area=d.n}nqShow();if(n.other){const o=$('#nq-o');if(o)o.focus()}},
+ nqGo:()=>{const n=U.nq,c=n.client,area=(n.other?($('#nq-o')||{}).value:n.area||'').trim();if(!area||area==='Other…')return;
+  const q=newQuote();q.customer={name:c.name,company:c.company||'',phone:c.phone||'',email:c.email||'',address:c.address||'',pref:c.pref||'sms'};q.area=area;
+  if(c.owner&&seeAll())q.owner=c.owner;
+  if(c.pid){q.pid=c.pid;S.quotes.filter(x=>x!==q&&qpid(x)===c.pid).forEach(x=>x.pid=c.pid)}
+  q.log=[{t:Date.now(),x:'Quote started for '+area+(c.pid?' (added to existing address)':'')}];U.nq=null;U.qsec='';save();closeModal();go('quotes',q.id)}});
+/* ====== 4th window: actions & section pills dock on the right ====== */
+{const st=document.createElement('style');st.textContent='body.dock #app{margin-right:min(560px,42vw)}body.dock .app4{grid-template-columns:54px minmax(0,1fr)}body.dock .dept .dn,body.dock .dept .dh,body.dock .dept .ct{display:none}body.dock .drole{justify-content:center;padding:8px 0}body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}body.dock .shell .side{grid-template-columns:1fr;padding:8px 6px}body.dock .tile{min-height:64px;font-size:10px}body.dock .ov{width:min(560px,42vw)}@media(max-width:900px){body.dock #app{margin-right:0}body.dock .ov{width:100%}}';document.head.appendChild(st);
+ const sync=()=>{const o=$('#modal .ov');document.body.classList.toggle('dock',!!o&&!o.classList.contains('wide'));document.documentElement.style.setProperty('--hh',($('header')||{offsetHeight:58}).offsetHeight+'px')};
+ new MutationObserver(sync).observe($('#modal'),{childList:true});sync()}
+{const _m=modal;modal=function(){const m=$('#modal');delete m.dataset.sec;return _m.apply(this,arguments)}}
+{const _cm=A.closeModal;A.closeModal=function(){if($('#modal').dataset.sec)U.qsec='';return _cm.apply(this,arguments)}}
+function secPanel(){const m=$('#modal');if(!(U.page==='quotes'&&U.id&&U.qsec&&U._sec&&U._sec[U.qsec])){if(m.dataset.sec){m.innerHTML=''}return}
+ const mb=$('#modal .mb'),y=mb&&m.dataset.sec?mb.scrollTop:0;modal(U._secT[U.qsec]||'Details',U._sec[U.qsec]);$('#modal').dataset.sec='1';const nb=$('#modal .mb');if(nb)nb.scrollTop=y}
+{const _r=render;render=function(){_r();secPanel()}}
 A.qsec=d=>{U.qsec=U.qsec===d.k?'':d.k;render()};
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
