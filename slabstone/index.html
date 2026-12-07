@@ -49,11 +49,23 @@ td input,td select{padding:5px 7px}
 .hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.hl{width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ht{flex:1;background:#f0ebe1;border-radius:6px;height:14px}.ht div{height:100%;border-radius:6px}.hv{width:80px;text-align:right;flex:none;color:var(--mut)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal .d{min-height:92px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:11px;min-width:0}.cal .d.today{border-color:var(--acc);border-width:2px}.cal .ev{background:#f5f1ea;border-radius:4px;padding:1px 4px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal .ev.j{background:#dbeafe}.cal .ev.t{background:#fef3c7}.cal .h{font-weight:700;text-align:center;color:var(--mut);font-size:12px}
 .board{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;overflow:auto}.col{background:#efe9dd;border-radius:10px;padding:8px;min-height:80px}.col h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;color:var(--mut)}.col .jc{background:#fff;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:12px;border:1px solid var(--line)}
+/* split layout */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);height:calc(100vh - var(--hh,58px))}
+.shell.split{grid-template-columns:236px minmax(300px,430px) minmax(0,1fr)}
+.side{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink);text-align:center}
+.tile:hover{border-color:var(--acc)}.tile.on{background:#fff1e8;border-color:var(--acc);color:var(--acc2)}.tile .ic{font-size:20px}
+.tile .ct{position:absolute;top:4px;right:5px;background:#fde4d6;color:var(--acc2);font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px;min-width:18px}
+.pane{overflow:auto;padding:16px;container-type:inline-size;min-width:0}.pane.list{border-right:1px solid var(--line);background:#faf7f2}
+.empty{height:60%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut)}
+.item.sel{border-color:var(--acc);background:#fff7f1;box-shadow:0 0 0 2px #fde4d6}
+@container (max-width:760px){.skmain{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.board{grid-template-columns:repeat(5,minmax(150px,1fr))}}
+@media(max-width:900px){.shell,.shell.split{display:block;height:auto}.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.tile{min-width:92px}.pane{overflow:visible}.shell.has-detail .pane.list{display:none}.shell.split:not(.has-detail) .pane.detail{display:none}}
 /* modal */
-.ov{position:fixed;inset:0;background:rgba(28,25,23,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
-.mdl{background:#fff;border-radius:14px;width:min(720px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}.mdl.wide{width:min(1100px,100%)}
+.ov{position:fixed;top:var(--hh,58px);right:0;bottom:0;width:min(560px,100%);z-index:50}.ov.wide{width:min(1000px,100%)}
+.mdl{background:#fff;height:100%;display:flex;flex-direction:column;box-shadow:-8px 0 28px rgba(0,0,0,.22);border-left:1px solid var(--line);container-type:inline-size}
 .mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-size:17px}.mh .x{border:0;background:none;font-size:18px;cursor:pointer}
-.mb{padding:16px 18px}.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.mb{padding:16px 18px;flex:1;overflow:auto}.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;max-height:340px;overflow:auto}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;z-index:90;display:none}
 /* sketcher */
@@ -297,25 +309,42 @@ function readPhoto(file){return new Promise(res=>{const r=new FileReader();r.onl
 const photoBtn=(kind,multi)=>`<label class="btn">📷 ${multi?'Add photos':'Take / upload photo'}<input type="file" accept="image/*" ${multi?'multiple':''} hidden data-photo="${kind}"></label>`;
 
 /* ============ modal + print ============ */
-function modal(title,body,foot,wide){$('#modal').innerHTML=`<div class="ov" data-act="closeModal" data-bg="1"><div class="mdl ${wide?'wide':''}"><div class="mh"><b>${title}</b><button class="x" data-act="closeModal">✕</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`}
+function modal(title,body,foot,wide){$('#modal').innerHTML=`<div class="ov ${wide?'wide':''}" data-act="closeModal" data-bg="1"><div class="mdl"><div class="mh"><b>${title}</b><button class="x" data-act="closeModal">✕</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`}
 const closeModal=()=>{$('#modal').innerHTML=''};
 const steps=s=>{const n={ordered:1,arrived:2,in_stock:3,used:3}[s]||0;return `<span class="steps"><i class="${n>=1?'d':''}">Ordered</i>›<i class="${n>=2?'d':''}">Arrived</i>›<i class="${n>=3?'d':''}">Scanned in</i></span>`};
 const slabChip=s=>({ordered:'<span class="badge b-bad">On order</span>',arrived:'<span class="badge b-warn">Arrived – not scanned</span>',in_stock:'<span class="badge b-ok">In stock</span>',used:'<span class="badge">Used</span>'}[s.status]);
 
 /* ============ role / nav ============ */
-function go(page,id){U.page=page;U.id=id||null;render();scrollTo(0,0)}
+function go(page,id){U.page=page;U.id=id||null;U.fresh=true;render()}
 function header(){
  const r=role();
- return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav>${r.nav.map(n=>`<button class="${U.page===n?'on':''}" data-act="nav" data-p="${n}">${NAV[n]}</button>`).join('')}</nav>
+ return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav></nav>
  ${['manager','shopmgr','salesmgr'].includes(S.role)?`<button class="btn sm" data-act="showAlerts">🔔 ${alerts().length}</button>`:''}<label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
 }
+const ICON={quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',van:'🚐',inv:'📦'};
+function tileCounts(){
+ const J=S.jobs,c={};
+ c.quotes=visibleQuotes().filter(q=>q.status!=='job').length;c.tpl=J.filter(j=>j.stage==='template'&&j.deposit!==false).length;c.prog=J.filter(j=>j.stage==='program').length;c.cut=J.filter(j=>j.stage==='cut').length;
+ c.pol=J.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)).length;c.inst=J.filter(j=>j.stage==='install'&&j.paid).length;
+ c.pay=J.filter(j=>j.deposit===false||(j.stage==='install'&&!j.paid)).length;c.issues=S.issues.filter(i=>i.status==='open').length;c.inv=S.slabs.filter(s=>s.status==='arrived').length;
+ c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;
+ return c}
+const placeholder='<div class="empty"><div><b style="font-size:17px;color:var(--ink)">Nothing open</b><br>Pick an item from the list — it opens here.</div></div>';
 function render(){
  if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
- const P=U.page;let m='';
- m=PAGES[P]();
- $('#app').innerHTML=header()+`<main>${m}</main>`;mountAll();refreshLive();
+ const P=U.page,old={};document.querySelectorAll('.pane').forEach(e=>old[e.className.split(' ').pop()]=e.scrollTop);
+ const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
+ const cn=tileCounts(),side=`<aside class="side">${role().nav.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</aside>`;
+ let body;
+ if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det=''}const list=SPLIT[0]();
+  body=`<div class="shell split ${U.id?'has-detail':''}">${side}<section class="pane list">${list}</section><section class="pane detail">${det||placeholder}</section></div>`}
+ else body=`<div class="shell">${side}<section class="pane wide">${PAGES[P]()}</section></div>`;
+ $('#app').innerHTML=header()+(U.mem?'':'')+body;
+ document.documentElement.style.setProperty('--hh',($('header').offsetHeight)+'px');
+ document.querySelectorAll('.pane.list [data-id]').forEach(e=>{if(e.dataset.id===U.id&&e.classList.contains('item'))e.classList.add('sel')});
+ document.querySelectorAll('.pane').forEach(e=>{const k=e.className.split(' ').pop();if(old[k]&&(!U.fresh||k!=='detail'))e.scrollTop=old[k]});U.fresh=false;
+ mountAll();refreshLive();
 }
-
 /* ---- manager queue ordering ---- */
 const STK={template:'readyAt',program:'progAt',cut:'cutAt',polish:'polishAt',install:'installAt'};
 const qkey=(j,st)=>(j.rank&&j.rank[st]!=null)?j.rank[st]:(st==='polish'||st==='install'?-1:1)*j[STK[st]];
@@ -323,6 +352,9 @@ const seeAll=()=>['manager','salesmgr'].includes(S.role);
 const isMgr=()=>['manager','shopmgr'].includes(S.role);
 const mvBtns=(st,list,i)=>isMgr()?`<span class="row" style="gap:4px"><button class="btn sm" title="Move up" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i>0?list[i-1].id:''}" ${i?'':'disabled'}>▲</button><button class="btn sm" title="Move down" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i<list.length-1?list[i+1].id:''}" ${i<list.length-1?'':'disabled'}>▼</button></span>`:'';
 /* ============ customer notifications (queued in outbox) ============ */
+const canMsgs=()=>S.role.startsWith('sales')||['salesmgr','manager'].includes(S.role);
+const msgOwner=m=>m.owner||(S.quotes.find(q=>q.num===m.num)||{}).owner;
+const myMsgs=()=>S.outbox.filter(m=>seeAll()||msgOwner(m)===S.role).filter(m=>!seeAll()||!U.msf||U.msf==='all'||msgOwner(m)===U.msf);
 const CH={sms:'SMS',whatsapp:'WhatsApp',email:'Email'};
 const NOTE={quote:d=>`your quote #${d.num} is on its way.`,deposit:d=>`we've requested the deposit for job #${d.num}.`,template:d=>`your job #${d.num} is confirmed and waiting for our templator to schedule a template.`,
  templated:d=>`your template is done for job #${d.num}. Next we program the cut.`,programmed:d=>`your job #${d.num} is programmed and in line to be cut.`,done:d=>`your job #${d.num} has been cut. We'll be in touch about delivery/install.`,
@@ -331,7 +363,7 @@ const NOTE={quote:d=>`your quote #${d.num} is on its way.`,deposit:d=>`we've req
  ready:d=>`your countertops for job #${d.num} are finished and ready for installation.`,installed:d=>`your job #${d.num} has been installed. Thank you for choosing Slabstone!`};
 function notify(d,ev,x){
  const c=d.customer,ch=c.pref||'sms',to=ch==='email'?c.email:c.phone;
- S.outbox.push({id:uid(),t:Date.now(),num:d.num,name:c.name,ch,to:to||'(missing contact)',text:`Hi ${c.name||'there'}, this is Slabstone: ${NOTE[ev](d,x)}`,sent:false});
+ S.outbox.push({id:uid(),t:Date.now(),owner:d.owner,num:d.num,name:c.name,ch,to:to||'(missing contact)',text:`Hi ${c.name||'there'}, this is Slabstone: ${NOTE[ev](d,x)}`,sent:false});
 }
 /* ============ STATION 1 — QUOTES ============ */
 const visibleQuotes=()=>seeAll()?S.quotes:S.quotes.filter(q=>q.owner===S.role);
@@ -492,8 +524,8 @@ function pgCutJob(){
 
 /* ============ INVENTORY & RECEIVING ============ */
 function pgInv(){
- const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
- const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['items','Shop stock & supplies'],['out','Customer messages ('+S.outbox.filter(m=>!m.sent).length+')']];
+ if(U.tab==='out'&&!canMsgs())U.tab='slabs';const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
+ const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['items','Shop stock & supplies'],...(canMsgs()?[['out','Customer messages ('+myMsgs().filter(m=>!m.sent).length+')']]:[])];
  let b='';
  if(t==='slabs'||t==='rem'){
   const f=(U.sf2||'').toLowerCase(),list=S.slabs.filter(s=>(t==='rem')===!!s.rem&&s.status!=='used'&&(`${s.id} ${s.mat} ${s.type}`).toLowerCase().includes(f));
@@ -503,7 +535,7 @@ function pgInv(){
   b=`<div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>Unit</th><th>Price</th><th></th></tr>${S.price.map((p,i)=>`<tr><td><input data-f="S.price.${i}.name" value="${esc(p.name)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.cat" value="${esc(p.cat)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.unit" value="${esc(p.unit)}" style="width:80px" ${ro?'disabled':''}></td><td><input type="number" step=".01" data-f="S.price.${i}.price" value="${p.price}" style="width:110px" ${ro?'disabled':''}></td><td>${ro?'':`<button class="btn sm danger" data-act="rmPrice" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>${ro?'<p class="small muted">View only for your role. Switch to Manager to edit prices.</p>':'<button class="btn" style="margin-top:10px" data-act="addPriceRow">＋ Add item</button>'}</div>`;
  }else if(t==='items'){b=itemsTable();
  }else if(t==='out'){
-  b=`<p class="small muted">Each completed step queues a message in the customer's preferred channel. Copy it, send it, then mark it sent. (Automatic sending needs a connected SMS/WhatsApp/email service — not wired up yet.)</p>`+(S.outbox.slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
+  b=`<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
  }else{
   const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
   b=`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
@@ -957,6 +989,7 @@ document.addEventListener('change',e=>{
  const el=e.target;
  if(el.dataset.ch==='role'){S.role=el.value;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()}
  else if(el.dataset.ch==='sfilter'){U.sf=el.value;slabPickerModal();const i=$('#sf');i.focus();i.setSelectionRange(99,99)}
+ else if(el.dataset.ch==='msf'){U.msf=el.value;render()}
  else if(el.dataset.ch==='sfilter2'){U.sf2=el.value;render();const i=$('[data-ch=sfilter2]');i.focus();i.setSelectionRange(99,99)}
  else if(el.dataset.ch==='depCalc'){const q=getQuote(U.id),p=num(el.value);$('#damt').textContent=money(qTotal(q)*p/100);$('#dmsg').textContent=depText(q,p)}
  else if(el.dataset.photo){const kind=el.dataset.photo,files=[...el.files];Promise.all(files.map(readPhoto)).then(srcs=>{const j=getJob(U.id);srcs=srcs.filter(Boolean);
