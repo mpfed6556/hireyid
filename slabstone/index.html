@@ -216,7 +216,7 @@ function Sketcher(host,sk,o){
   if(p){const b=bbox(p.pts);let h=`<b>Piece</b><div class="r"><span>Name</span><input data-sv="pname" value="${esc(p.name)}" ${o.ro?'disabled':''}></div>`;
    if(p.rect)h+=`<div class="r"><span>Width</span><input type="number" step=".5" data-sv="pw" value="${fmt(b.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".5" data-sv="ph" value="${fmt(b.h)}" ${o.ro?'disabled':''}>"</div>`;
    else h+=`<div class="small muted">Shaped piece · drag the corner dots to reshape.</div>`;
-   h+=`<div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
+   h+=`<div class="r"><span>Thickness</span><select data-sv="pth" ${o.ro?'disabled':''}>${[['','Same as slab'],['1.2cm','1.2 cm'],['2cm','2 cm'],['3cm','3 cm'],['4cm','4 cm']].map(([v,l])=>`<option value="${v}" ${(p.th||'')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
    p.pts.forEach((a,i)=>{const t=p.edges[i]||'polished';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
    if(!o.ro){h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="rot">⟳ Rotate</button><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>`;
     if(o.split&&p.rect)h+=`<h3>Split into pieces</h3><div class="r"><span>Pieces</span><input type="number" id="splitN" min="2" max="12" value="2"></div><div class="r"><span>Cut</span><select id="splitAx"><option value="v">Vertical seams (side by side)</option><option value="h">Horizontal seams (stacked)</option></select></div><button class="btn sm pri" data-sa="split">Split</button>`}
@@ -295,6 +295,7 @@ function Sketcher(host,sk,o){
   const el=e.target;if(el.dataset.sa==='ortho')return act('ortho',el);const a=el.dataset.sv;if(!a||o.ro)return;
   const p=selP(),c=selC(),v=num(el.value);
   if(a==='pname'&&p)p.name=el.value;
+  else if(a==='pth'&&p){if(el.value)p.th=el.value;else delete p.th}
   else if((a==='pw'||a==='ph')&&p&&v>0){const b=bbox(p.pts),w=a==='pw'?v:b.w,h=a==='ph'?v:b.h;p.pts=[[b.x,b.y],[b.x+w,b.y],[b.x+w,b.y+h],[b.x,b.y+h]]}
   else if(a==='etype'&&p)p.edges[+el.dataset.i]=el.value;
   else if(a==='ctype'&&c){c.type=el.value;c.w=CUT[c.type].w;c.h=CUT[c.type].h}
@@ -431,7 +432,7 @@ function createJob(q){
 function genChecklist(q){
  const L=[],sk=q.sketch,lf=edgeTotals(sk);
  L.push(`Confirm customer & site: ${q.customer.name||'?'} · ${q.customer.phone||'no phone'} · ${q.customer.address||'no address'}`);
- const mats=q.slabs.map(slabOf).filter(Boolean);if(mats.length)L.push('Verify material / color: '+[...new Set(mats.map(s=>s.mat))].join(', '));
+ const mats=q.slabs.map(slabOf).filter(Boolean);if(mats.length)L.push('Verify material / color: '+[...new Set(mats.map(s=>s.mat+' '+(s.th||'')))].join(', '));
  pieceList(sk).forEach(p=>L.push(`Measure piece ${p.name} — drawn as ${dimsOf(p)}`));
  sk.cutouts.forEach(c=>L.push(`Template ${CUT[c.type].n.toLowerCase()} cutout (${fmt(c.w)}×${fmt(c.h)})${c.note?' — '+c.note:''} — confirm model & position`));
  if(lf.miter)L.push(`Check mitered edges — ${fmt(lf.miter/12)} ft`);if(lf.wall)L.push(`Scribe / check wall edges — ${fmt(lf.wall/12)} ft`);if(lf.splash)L.push(`Check backsplash — ${fmt(lf.splash/12)} ft`);
@@ -459,7 +460,7 @@ function pgTplJob(){
 }
 function infoBlock(j){
  const mats=j.slabs.map(slabOf).filter(Boolean);
- return `<div><b>Material:</b> ${mats.map(s=>esc(s.id+' '+s.mat)).join(', ')||'—'}</div><div><b>Customer:</b> ${esc(j.customer.name)} ${esc(j.customer.company?'('+j.customer.company+')':'')}</div><div><b>Contact:</b> ${esc(j.customer.phone)} ${esc(j.customer.email)}</div><div><b>Site:</b> ${esc(j.customer.address)}</div>${j.notes?`<div style="margin-top:6px"><b>Notes:</b> ${esc(j.notes)}</div>`:''}<h3>Lines</h3>${j.lines.map(l=>`<div class="small">• ${esc(l.desc)} — ${l.qty} ${esc(l.unit)}</div>`).join('')||'<span class="muted small">—</span>'}`;
+ return `<div><b>Material:</b> ${mats.map(s=>esc(s.id+' '+s.mat+' · '+(s.th||'?'))).join(', ')||'—'}</div><div><b>Customer:</b> ${esc(j.customer.name)} ${esc(j.customer.company?'('+j.customer.company+')':'')}</div><div><b>Contact:</b> ${esc(j.customer.phone)} ${esc(j.customer.email)}</div><div><b>Site:</b> ${esc(j.customer.address)}</div>${j.notes?`<div style="margin-top:6px"><b>Notes:</b> ${esc(j.notes)}</div>`:''}<h3>Lines</h3>${j.lines.map(l=>`<div class="small">• ${esc(l.desc)} — ${l.qty} ${esc(l.unit)}</div>`).join('')||'<span class="muted small">—</span>'}`;
 }
 
 /* ============ slab readiness (shared 3/4) ============ */
@@ -474,7 +475,7 @@ function pgProgList(){
 function labelsFor(j){const ps=pieceList(j.sketch),n=ps.length;return ps.map((p,i)=>({p,k:i+1,n}))}
 function pieceTable(j){
  const L=labelsFor(j);if(!L.length)return '<p class="muted">Draw or split pieces on the drawing above.</p>';
- return `<table><tr><th>Label</th><th>Piece</th><th>Size</th><th>Sq ft</th><th>Edges</th></tr>${L.map(({p,k,n})=>`<tr><td><b>${k}/${n}</b></td><td>${esc(p.name)}</td><td>${dimsOf(p)}</td><td>${fmt(area(p.pts)/144)}</td><td>${[...new Set(p.edges)].map(e=>`<i class="dot" style="background:${EDGE[e].c}" title="${EDGE[e].n}"></i>`).join('')}</td></tr>`).join('')}</table>`;
+ return `<table><tr><th>Label</th><th>Piece</th><th>Size</th><th>Thick</th><th>Sq ft</th><th>Edges</th></tr>${L.map(({p,k,n})=>`<tr><td><b>${k}/${n}</b></td><td>${esc(p.name)}</td><td>${dimsOf(p)}</td><td>${esc(thk(p,j))}</td><td>${fmt(area(p.pts)/144)}</td><td>${[...new Set(p.edges)].map(e=>`<i class="dot" style="background:${EDGE[e].c}" title="${EDGE[e].n}"></i>`).join('')}</td></tr>`).join('')}</table>`;
 }
 function pgProgJob(){
  const j=getJob(U.id);if(!j||j.stage!=='program'){U.id=null;return pgProgList()}
@@ -483,7 +484,7 @@ function pgProgJob(){
  <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
  ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?'Every slab must be ordered, arrived and scanned in.':'No slab is assigned to this job.'}</div>`}
  <div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
-  ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
+  ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · <b>${esc(s.th||'?')}</b> ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
  <div class="card"><div class="row sb"><h2>Drawing — edit to match how it will be cut</h2><span class="muted small"><b data-live="pcount"></b> pieces</span></div><p class="small muted">Select a rectangle and use “Split into pieces” to cut it into several slabs-worth of parts. Labels renumber automatically.</p><div data-sketch="jp"></div></div>
  <div class="card"><h2>Pieces & labels</h2><div data-live="pieces"></div></div>
  <div class="card"><h2>Instructions for Station 4 (cutting table)</h2><textarea data-f="j.prog.instr" placeholder="Anything the table operator needs to know before the next slab…">${esc(j.prog.instr)}</textarea></div>`;
@@ -491,7 +492,7 @@ function pgProgJob(){
 function printLabels(j){
  const L=labelsFor(j),mats=j.slabs.map(slabOf).filter(Boolean);
  $('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button><span class="small muted">If printing is blocked in this viewer, open the app in a normal browser tab.</span></div>
- <div class="lbls">${L.map(({p,k,n})=>`<div class="lbl"><div class="lh"><div><b>${esc(jt(j))}</b><br><span class="small">${esc(mats.map(s=>s.mat).join(', '))}</span></div><div class="num">${k}/${n}</div></div>${miniPiece(p,j.sketch.cutouts)}<div><b>${esc(p.name)}</b> · ${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</div><div class="small">${[...new Set(p.edges)].map(e=>`<span style="color:${EDGE[e].c}">■</span> ${EDGE[e].n}`).join(' &nbsp; ')}</div></div>`).join('')}</div>`;
+ <div class="lbls">${L.map(({p,k,n})=>`<div class="lbl"><div class="lh"><div><b>${esc(jt(j))}</b><br><span class="small">${esc(mats.map(s=>s.mat).join(', '))}</span></div><div class="num">${k}/${n}</div></div>${miniPiece(p,j.sketch.cutouts)}<div><b>${esc(p.name)}</b> · ${dimsOf(p)} · <b>${esc(thk(p,j))} thick</b> · ${fmt(area(p.pts)/144)} sf</div><div class="small">${[...new Set(p.edges)].map(e=>`<span style="color:${EDGE[e].c}">■</span> ${EDGE[e].n}`).join(' &nbsp; ')}</div></div>`).join('')}</div>`;
  $('#print').style.display='block';
 }
 
@@ -512,7 +513,7 @@ function pgCutJob(){
  ${j.prog.instr?`<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>Programmer says:</b> ${esc(j.prog.instr)}</div>`:''}
  <div class="card"><h2>Cut list</h2>${pieceTable(j)}</div>
  ${j.slabs.map(id=>{const s=slabOf(id),c=cs(j,id),why=canFinishSlab(c),mine=j.prog.slabNotes[id];if(!s)return'';
-  return `<div class="card" ${c.done?'style="opacity:.7"':''}><div class="row sb"><h2>${esc(s.id)} · ${esc(s.mat)} <span class="muted small">${s.w}×${s.h} ${s.loc?'· '+esc(s.loc):''}</span></h2>${c.done?'<span class="badge b-ok">Done</span>':''}</div>
+  return `<div class="card" ${c.done?'style="opacity:.7"':''}><div class="row sb"><h2>${esc(s.id)} · ${esc(s.mat)} <span class="muted small">${s.w}×${s.h} · <b>${esc(s.th||'?')}</b> ${s.loc?'· '+esc(s.loc):''}</span></h2>${c.done?'<span class="badge b-ok">Done</span>':''}</div>
   ${mine?`<div class="small" style="margin-bottom:8px">📝 <b>Programmer:</b> ${esc(mine)}</div>`:''}
   <h3>1 · Scan slab onto table</h3>${c.scanned?`<span class="badge b-ok">Scanned ✔</span>`:`<div class="row"><input id="scan-${id}" placeholder="Scan or type slab ID (${esc(s.id)})" style="max-width:300px" data-enter="scanSlab" data-id="${id}"><button class="btn pri" data-act="scanSlab" data-id="${id}">Scan</button></div>`}
   <h3>2 · Labels</h3><label class="chk" style="border:0"><input type="checkbox" data-f="j.cut.slabs.${id}.labeled" data-re="1" ${c.labeled?'checked':''} ${c.scanned?'':'disabled'}><span>I labeled all the pieces cut from this slab</span></label>
@@ -547,7 +548,7 @@ function addSlabModal(forDoc){
  modal(forDoc?'Order a new slab':'Add / order slab',`<div class="grid">
   <div><label class="f">Material / color</label><input id="ns-mat" placeholder="e.g. Calacatta Gold"></div><div><label class="f">Type</label><select id="ns-type"><option>Quartz</option><option>Granite</option><option>Quartzite</option><option>Marble</option><option>Porcelain</option><option>Other</option></select></div>
   <div><label class="f">Width (in)</label><input id="ns-w" type="number" value="126"></div><div><label class="f">Height (in)</label><input id="ns-h" type="number" value="63"></div>
-  <div><label class="f">Thickness</label><select id="ns-th"><option>3cm</option><option>2cm</option></select></div><div><label class="f">Status</label><select id="ns-st"><option value="ordered">On order</option><option value="arrived">Arrived</option><option value="in_stock">In stock (scanned)</option></select></div>
+  <div><label class="f">Thickness</label><select id="ns-th"><option>3cm</option><option>2cm</option><option>1.2cm</option><option>4cm</option></select></div><div><label class="f">Status</label><select id="ns-st"><option value="ordered">On order</option><option value="arrived">Arrived</option><option value="in_stock">In stock (scanned)</option></select></div>
   <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div></div>${forDoc?orderFields({}):''}`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
  if(forDoc)$('#ns-st').value='ordered';
 }
@@ -657,6 +658,8 @@ const weekStart=t=>{const d=new Date(sod(t));d.setDate(d.getDate()-((d.getDay()+
 const monthStart=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),1).getTime()};
 const lastFri=t=>{const d=new Date(sod(t));d.setDate(d.getDate()-((d.getDay()+2)%7));return d.getTime()};
 const ago=t=>{if(!t)return'—';const m=(Date.now()-t)/6e4;return m<60?Math.round(m)+'m':m<1440?Math.round(m/60)+'h':Math.round(m/1440)+'d'};
+const docThick=j=>{const x=(j.slabs||[]).map(slabOf).find(Boolean);return x&&x.th||'—'};
+const thk=(p,j)=>p.th||docThick(j);
 const jt=j=>`#${j.num} · ${j.customer.address||j.customer.name||'(no address)'}${j.area&&j.area!=='Main area'?' — '+j.area:''}`;
 const EDGE_INSTR={polished:'Full polish the edge',miter:'Mitered edge — polish and keep the 45° corner sharp',wall:'Wall edge — leave unpolished',splash:'Backsplash — polish top and exposed ends',waterfall:'Waterfall — polish exposed edge and the mitered return',bullnose:'Profile edge — run the profile, then polish',seam:'Seam edge — flat polish, keep perfectly square'};
 const ISSUE={measurement:{n:'Measurement / template problem',to:'template'},programming:{n:'Programming / layout problem',to:'program'},cutting:{n:'Cutting — wrong size or chip',to:'cut'},polishing:{n:'Polish / edge finish problem',to:'polish'},sales:{n:'Sales — wrong item, change order, customer request',to:'sales'},damage:{n:'Damage / other — manager decides',to:'manager'}};
@@ -729,10 +732,10 @@ function pgPolJob(){
  const next=ps.find(p=>!P.pieces[p.id]),allDone=ps.every(p=>P.pieces[p.id]),measOk=ps.every(p=>P.meas[p.id]);
  const used=[...new Set(ps.flatMap(p=>p.edges))];
  return `<button class="btn sm" data-act="nav" data-p="pol">← Queue</button>${returnBanner(j)}
- <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">${N} pieces · ${Object.keys(P.pieces).length} done · material ${esc(j.slabs.map(id=>(slabOf(id)||{}).mat).join(', '))}</p></div><button class="btn" data-act="polAll" ${allDone?'disabled':''}>Mark entire job done</button></div>
+ <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">${N} pieces · ${Object.keys(P.pieces).length} done · material ${esc(j.slabs.map(id=>{const x=slabOf(id)||{};return x.mat+' '+(x.th||'')}).join(', '))}</p></div><button class="btn" data-act="polAll" ${allDone?'disabled':''}>Mark entire job done</button></div>
  <div class="g2"><div class="card"><h2>Sketch — pieces numbered</h2>${svgFull(j.sketch,0,{labels,fills})}<p class="small muted">Green = polished.</p></div>
  <div class="card"><h2>Edge instructions (color coded)</h2>${used.map(e=>`<div class="item" style="cursor:default;border-left:8px solid ${EDGE[e].c}"><div><b style="color:${EDGE[e].c}">${EDGE[e].n}</b><div class="small">${EDGE_INSTR[e]}</div></div></div>`).join('')}${j.notes?`<p><b>Salesman notes:</b> ${esc(j.notes)}</p>`:''}${j.prog.instr?`<p><b>Programmer:</b> ${esc(j.prog.instr)}</p>`:''}</div></div>
- ${ps.map((p,k)=>{const done=P.pieces[p.id];return `<div class="card" style="${done?'opacity:.65':p===next?'border:2px solid var(--acc)':''}"><div class="row sb"><h2>${k+1}/${N} · ${esc(p.name)} <span class="muted small">${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</span></h2>${done?`<span class="badge b-ok">Done ${ago(done)} ago</span>`:p===next?'<span class="badge b-warn">▶ Next in queue</span>':''}</div>
+ ${ps.map((p,k)=>{const done=P.pieces[p.id];return `<div class="card" style="${done?'opacity:.65':p===next?'border:2px solid var(--acc)':''}"><div class="row sb"><h2>${k+1}/${N} · ${esc(p.name)} <span class="muted small">${dimsOf(p)} · ${esc(thk(p,j))} thick · ${fmt(area(p.pts)/144)} sf</span></h2>${done?`<span class="badge b-ok">Done ${ago(done)} ago</span>`:p===next?'<span class="badge b-warn">▶ Next in queue</span>':''}</div>
   <div class="row" style="align-items:flex-start;gap:16px"><div style="width:150px" class="lbl" >${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:220px">${p.pts.map((a,i)=>{const t=p.edges[i]||'polished';return `<div class="small" style="margin:3px 0"><i class="dot" style="background:${EDGE[t].c}"></i><b>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</b> · ${EDGE[t].n} — ${EDGE_INSTR[t]}</div>`}).join('')}</div>
   <div>${done?`<button class="btn sm" data-act="polUndo" data-id="${p.id}">Undo</button>`:`<button class="btn ok" data-act="polDone" data-id="${p.id}">✔ Done</button>`}</div></div></div>`}).join('')}
  ${allDone?`<div class="card"><h2>Final check</h2><p class="small muted">Measure each piece and confirm it matches the drawing.</p>${ps.map((p,k)=>`<label class="chk"><input type="checkbox" data-f="j.pol.meas.${p.id}" data-re="1" ${P.meas[p.id]?'checked':''}><span>${k+1}/${N} ${esc(p.name)} measured — ${dimsOf(p)} matches</span></label>`).join('')}
@@ -759,11 +762,11 @@ function pgInstJob(){
  return `<button class="btn sm" data-act="nav" data-p="inst">← Queue</button>
  <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">${N} pieces at this address · ${esc(j.customer.name)} · ${esc(j.customer.phone)} ${j.instDate?'· install date '+esc(j.instDate):''}</p></div></div>
  ${j.notes?`<div class="card" style="background:#fffbeb"><b>Salesman notes:</b> ${esc(j.notes)}</div>`:''}
- <div class="g2"><div class="card"><h2>1 · Load the truck — ${ps.filter(p=>I.got[p.id]).length}/${N} pieces</h2>${ps.map((p,k)=>`<label class="chk ${I.got[p.id]?'done':''}"><input type="checkbox" data-f="j.inst.got.${p.id}" data-re="1" ${I.got[p.id]?'checked':''}><span><b>${k+1}/${N}</b> ${esc(p.name)} — ${dimsOf(p)}</span></label>`).join('')}</div>
+ <div class="g2"><div class="card"><h2>1 · Load the truck — ${ps.filter(p=>I.got[p.id]).length}/${N} pieces</h2>${ps.map((p,k)=>`<label class="chk ${I.got[p.id]?'done':''}"><input type="checkbox" data-f="j.inst.got.${p.id}" data-re="1" ${I.got[p.id]?'checked':''}><span><b>${k+1}/${N}</b> ${esc(p.name)} — ${dimsOf(p)} · ${esc(thk(p,j))}</span></label>`).join('')}</div>
  <div class="card"><h2>Items to take from the shop</h2>${(j.bring||[]).map(b=>`<label class="chk ${I.taken[b.id]?'done':''}"><input type="checkbox" data-f="j.inst.taken.${b.id}" data-re="1" ${I.taken[b.id]?'checked':''}><span>${b.qty} × ${esc(b.name)} ${stockTag(b)}</span></label>`).join('')||'<p class="muted">Nothing extra — pieces only.</p>'}</div></div>
  <div class="card"><h2>Sketch</h2>${svgFull(j.sketch,0,{labels:Object.fromEntries(ps.map((p,k)=>[p.id,`${k+1}/${N}`]))})}</div>
  <h2>2 · Install each piece</h2>
- ${ps.map((p,k)=>{const x=I.pieces[p.id];return `<div class="card"><div class="row" style="align-items:flex-start;gap:16px"><div style="width:130px" class="lbl">${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:240px"><h3 style="margin-top:0">${k+1}/${N} · ${esc(p.name)} · ${dimsOf(p)}</h3>
+ ${ps.map((p,k)=>{const x=I.pieces[p.id];return `<div class="card"><div class="row" style="align-items:flex-start;gap:16px"><div style="width:130px" class="lbl">${miniPiece(p,j.sketch.cutouts)}</div><div style="flex:1;min-width:240px"><h3 style="margin-top:0">${k+1}/${N} · ${esc(p.name)} · ${dimsOf(p)} · ${esc(thk(p,j))}</h3>
   <div class="row">${[['ok','✔ Installed'],['ok_note','✔ Installed — with a note'],['no','✘ Not installed']].map(([v,l])=>`<label class="btn" style="${x.s===v?'background:var(--ink);color:#fff':''}"><input type="radio" hidden name="ip-${p.id}" value="${v}" data-f="j.inst.pieces.${p.id}.s" data-re="1" ${x.s===v?'checked':''}>${l}</label>`).join('')}</div>
   ${x.s==='no'||x.s==='ok_note'?`<div class="grid" style="margin-top:8px"><div><label class="f">Issue category — decides who gets it</label><select data-f="j.inst.pieces.${p.id}.cat" data-re="1">${x.s==='ok_note'?`<option value="none" ${x.cat==='none'?'selected':''}>Just a note (no action needed)</option>`:''}${cats(x.cat)}</select></div><div style="grid-column:span 2"><label class="f">${x.s==='no'?'Why was it not installed? (required)':'Note (required)'}</label><textarea data-f="j.inst.pieces.${p.id}.note">${esc(x.note)}</textarea></div></div>${x.cat&&x.cat!=='none'?`<p class="small">→ goes to <b>${TO_N[ISSUE[x.cat].to]}</b> and is reported to the manager.</p>`:''}`:''}</div></div></div>`}).join('')}
  <div class="card"><div class="row sb"><h2>3 · Photos of the finished install (required)</h2>${photoBtn('inst',1)}</div><div class="photos">${I.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewIPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmIPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
