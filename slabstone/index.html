@@ -608,12 +608,12 @@ function pgQuote(){
   <div class="card"><div class="row sb"><h2>Countertop drawing</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
 
  ${quoteSection(q,'rooms','Rooms & areas',areasBar(q,ro),'<span class="muted small">'+esc(areaOf(q))+'</span>')}
- ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
+ ${quoteSection(q,'contact','Address & contact',`<div class="card"><h2>Address & contact</h2><div class="grid">
   <div><label class="f">Contact name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
   <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
   <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div style="grid-column:1/-1"><label class="f">Address (this is how the job is named everywhere)</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
-`:`<div class="card"><div class="row sb"><div class="small"><b>${esc(q.customer.name||'No contact')}</b> · ${esc(q.customer.phone||'')} · ${esc(q.customer.email||'')} · <b>${esc(q.customer.address||'no address')}</b></div><button class="btn sm" data-act="togContact">${U.qc?'Hide':'Edit address & contact'}</button></div></div>`}
+`)}
  ${quoteSection(q,'material','Material & slabs',`<div class="card"><div class="row sb">${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>`, '<span class="muted small">'+q.slabs.length+' selected</span>')}
  ${priceBanner(q,ro)}${quoteSection(q,'supplies','Installation supplies',bringCard(q,ro))}${quoteSection(q,'pricing','Pricing',`<div class="card"><div class="row sb">${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
   <div class="table-scroll"><table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
@@ -1490,19 +1490,20 @@ A.setRole=d=>{S.role=d.r;save();U.id=null;U.page=role().nav[0];if(S.role==='rece
 const AREAS=[['🍳','Kitchen'],['🏝','Kitchen island'],['🛁','Master bath'],['🚿','Guest bath'],['🪞','Bathroom vanity'],['🚿','Shower'],['🧺','Laundry'],['🔥','Outdoor kitchen'],['🍸','Bar'],['🪵','Fireplace'],['🏠','Basement'],['➕','Other…']];
 function nqClients(){const m=new Map();visibleQuotes().forEach(q=>{const c=q.customer||{};const key=(c.address||'').trim().toLowerCase()+'|'+(c.name||'').trim().toLowerCase();if(key==='|')return;let x=m.get(key);if(!x){x={name:c.name||'',company:c.company||'',phone:c.phone||'',email:c.email||'',address:c.address||'',pref:c.pref||'sms',pid:qpid(q),areas:[],owner:q.owner};m.set(key,x)}x.areas.push(areaOf(q))});return [...m.values()]}
 function nqList(){const n=U.nq,f=(n.search||'').toLowerCase(),all=n.all=n.all||nqClients(),L=all.filter(c=>(`${c.name} ${c.address} ${c.company} ${c.phone}`).toLowerCase().includes(f));
- return `<div class="board2" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px"><button class="tile" style="min-height:84px;border:2px dashed var(--acc)" data-act="nqNew"><span class="ic">＋</span><span>New client</span></button>${L.map((c,i)=>`<button class="tile" style="min-height:84px;align-items:flex-start;text-align:left;padding:10px" data-act="nqPick" data-i="${all.indexOf(c)}"><b>${esc(c.name||'(no name)')}</b><span class="small muted" style="font-weight:500">${esc(c.address||'no address')}</span><span class="small muted" style="font-weight:500">${c.areas.length} area${c.areas.length>1?'s':''}: ${esc(c.areas.slice(0,3).join(', '))}</span></button>`).join('')}</div>`}
+ return `<div class="board2" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px"><button class="tile nqt" style="min-height:84px;border:2px dashed var(--acc)" data-act="nqNew"><span class="ic">＋</span><span>New client</span></button>${L.map((c,i)=>`<button class="tile nqt" style="min-height:84px;align-items:flex-start;text-align:left;padding:10px" data-act="nqPick" data-i="${all.indexOf(c)}"><b>${esc(c.name||'(no name)')}</b><span class="small muted" style="font-weight:500">${esc(c.address||'no address')}</span><span class="small muted" style="font-weight:500">${c.areas.length} area${c.areas.length>1?'s':''}: ${esc(c.areas.slice(0,3).join(', '))}</span></button>`).join('')}</div>`}
 function nqOpen(client,step){U.nq={step,client:client||null,search:'',area:'',isNew:!client,form:client?null:{name:'',company:'',phone:'',email:'',address:'',pref:'sms'}};nqShow()}
 function nqShow(){const n=U.nq,c=n.client;let title,body,foot='';
  if(n.step==='client'){title='New quote · 1 of 3 · Who is it for?';body=`<input id="nq-s" placeholder="Search clients by name, address or phone…" value="${esc(n.search||'')}" autocomplete="off"><div id="nq-list" style="margin-top:10px">${nqList()}</div>`}
  else if(n.step==='form'){title='New quote · 1 of 3 · New client';const f=n.form;body=`<div class="grid"><div><label class="f">Contact name</label><input id="nq-n" value="${esc(f.name)}"></div><div><label class="f">Company / builder</label><input id="nq-c" value="${esc(f.company)}"></div><div><label class="f">Phone</label><input id="nq-p" type="tel" value="${esc(f.phone)}"></div><div><label class="f">Email</label><input id="nq-e" type="email" value="${esc(f.email)}"></div><div><label class="f">Prefers</label><select id="nq-r">${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${f.pref===k?'selected':''}>${v}</option>`).join('')}</select></div><div style="grid-column:1/-1"><label class="f">Address (the job is named by this) *</label><input id="nq-a" value="${esc(f.address)}"></div></div>`;foot='<button class="btn" data-act="nqBack">← Back</button><button class="btn pri" data-act="nqForm">Next: choose area →</button>'}
  else{const have=(c&&c.areas)||[];title=`New quote · ${n.isNew||n.step==='area'&&!n.fromList?'2':'2'} of 3 · Which area?`;
-  body=`<p class="small"><b>${esc((c&&c.name)||'')}</b> · ${esc((c&&c.address)||'')}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">${AREAS.map(([ic,nm])=>{const on=n.area===nm||(nm==='Other…'&&n.area&&!AREAS.some(a=>a[1]===n.area)),used=have.includes(nm);return `<button class="tile ${on?'on':''}" data-act="nqArea" data-n="${esc(nm)}"><span class="ic">${ic}</span><span>${nm}</span>${used?'<span class="small muted" style="font-weight:500">already quoted</span>':''}</button>`}).join('')}</div>${n.other?`<label class="f" style="margin-top:10px">Name this area</label><input id="nq-o" value="${esc(n.area==='Other…'?'':n.area)}" placeholder="e.g. Pool house bar">`:''}`;
+  body=`<p class="small"><b>${esc((c&&c.name)||'')}</b> · ${esc((c&&c.address)||'')}</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">${AREAS.map(([ic,nm])=>{const on=n.area===nm||(nm==='Other…'&&n.area&&!AREAS.some(a=>a[1]===n.area)),used=have.includes(nm);return `<button class="tile nqt ${on?'on':''}" data-act="nqArea" data-n="${esc(nm)}"><span class="ic">${ic}</span><span>${nm}</span>${used?'<span class="small muted" style="font-weight:500">already quoted</span>':''}</button>`}).join('')}</div>${n.other?`<label class="f" style="margin-top:10px">Name this area</label><input id="nq-o" value="${esc(n.area==='Other…'?'':n.area)}" placeholder="e.g. Pool house bar">`:''}`;
   foot=`<button class="btn" data-act="nqBack">← Back</button><button class="btn pri" data-act="nqGo" ${n.area&&n.area!=='Other…'?'':'disabled'}>Start quote →</button>`}
- modal(title,body,foot);const s=$('#nq-s');if(s){s.focus()}}
+ U.nq.view={title,body,foot};if(U.page!=='quotes')U.page='quotes';render()}
 document.addEventListener('input',e=>{const el=e.target;if(!U.nq)return;if(el.id==='nq-s'){U.nq.search=el.value;$('#nq-list').innerHTML=nqList()}
  if(el.id==='nq-o'){U.nq.area=el.value;const b=$('[data-act=nqGo]');if(b)b.disabled=!el.value.trim()}});
 Object.assign(A,{
- newQuote:()=>nqOpen(null,'client'),
+ newQuote:()=>{U.id=null;nqOpen(null,'client')},
+ nqCancel:()=>{U.nq=null;render()},
  addArea:()=>{const q=getQuote(U.id);if(!q)return;const c={...q.customer,pid:qpid(q),areas:S.quotes.filter(x=>qpid(x)===qpid(q)).map(areaOf),owner:q.owner};nqOpen(c,'area')},
  nqNew:()=>{U.nq.step='form';U.nq.isNew=true;nqShow()},
  nqPick:d=>{const c=U.nq.all[+d.i];U.nq.client=c;U.nq.isNew=false;U.nq.step='area';nqShow()},
@@ -1513,9 +1514,12 @@ Object.assign(A,{
   const q=newQuote();q.customer={name:c.name,company:c.company||'',phone:c.phone||'',email:c.email||'',address:c.address||'',pref:c.pref||'sms'};q.area=area;
   if(c.owner&&seeAll())q.owner=c.owner;
   if(c.pid){q.pid=c.pid;S.quotes.filter(x=>x!==q&&qpid(x)===c.pid).forEach(x=>x.pid=c.pid)}
-  q.log=[{t:Date.now(),x:'Quote started for '+area+(c.pid?' (added to existing address)':'')}];U.nq=null;U.qsec='';save();closeModal();go('quotes',q.id)}});
+  q.log=[{t:Date.now(),x:'Quote started for '+area+(c.pid?' (added to existing address)':'')}];U.nq=null;U.qsec='';save();go('quotes',q.id)}});
+{const st=document.createElement('style');st.textContent='.nqt{background:#fff!important;border:1px solid var(--line)!important;border-radius:12px;flex-direction:column!important;align-items:flex-start;justify-content:center;width:100%;margin:0;padding:10px 12px;min-height:70px;gap:3px}.nqt:hover{border-color:var(--acc)!important}.nqt.on{background:#dcebe3!important;border-color:var(--acc)!important}.nqt .ic{width:auto;font-size:20px}';document.head.appendChild(st)}
+/* new-quote wizard lives in the list window (window before the quote) */
+{const _r=render;render=function(){_r();if(U.nq&&U.nq.view&&U.page==='quotes'){const l=$('.pane.list');if(l){const v=U.nq.view;l.innerHTML=`<div class="row sb"><h2 style="margin:0;font-size:17px">${v.title}</h2><button class="btn sm" data-act="nqCancel">✕ Cancel</button></div><div style="margin-top:12px">${v.body}</div><div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">${v.foot}</div>`;const i=$('#nq-s',l);if(i){i.focus();i.setSelectionRange(99,99)}}}}}
 /* ====== 4th window: actions & section pills dock on the right ====== */
-{const st=document.createElement('style');st.textContent='body.dock #app{margin-right:min(560px,42vw)}body.dock .app4{grid-template-columns:54px minmax(0,1fr)}body.dock .dept .dn,body.dock .dept .dh,body.dock .dept .ct{display:none}body.dock .drole{justify-content:center;padding:8px 0}body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}body.dock .shell .side{grid-template-columns:1fr;padding:8px 6px}body.dock .tile{min-height:64px;font-size:10px}body.dock .ov{width:min(560px,42vw)}@media(max-width:900px){body.dock #app{margin-right:0}body.dock .ov{width:100%}}';document.head.appendChild(st);
+{const st=document.createElement('style');st.textContent='body.dock #app{margin-right:min(560px,42vw)}body.dock .shell .side .sh{display:none}body.dock .shell .tile>span:not(.ic){display:none}body.dock .shell .tile{justify-content:center;padding:10px 0}body.dock .shell .side{padding:8px 6px}body.dock .app4{grid-template-columns:54px minmax(0,1fr)}body.dock .dept .dn,body.dock .dept .dh,body.dock .dept .ct{display:none}body.dock .drole{justify-content:center;padding:8px 0}body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}body.dock .shell .side{grid-template-columns:1fr;padding:8px 6px}body.dock .tile{min-height:64px;font-size:10px}body.dock .ov{width:min(560px,42vw)}@media(max-width:900px){body.dock #app{margin-right:0}body.dock .ov{width:100%}}';document.head.appendChild(st);
  const sync=()=>{const o=$('#modal .ov');document.body.classList.toggle('dock',!!o&&!o.classList.contains('wide'));document.documentElement.style.setProperty('--hh',($('header')||{offsetHeight:58}).offsetHeight+'px')};
  new MutationObserver(sync).observe($('#modal'),{childList:true});sync()}
 {const _m=modal;modal=function(){const m=$('#modal');delete m.dataset.sec;return _m.apply(this,arguments)}}
@@ -1524,6 +1528,15 @@ function secPanel(){const m=$('#modal');if(!(U.page==='quotes'&&U.id&&U.qsec&&U.
  const mb=$('#modal .mb'),y=mb&&m.dataset.sec?mb.scrollTop:0;modal(U._secT[U.qsec]||'Details',U._sec[U.qsec]);$('#modal').dataset.sec='1';const nb=$('#modal .mb');if(nb)nb.scrollTop=y}
 {const _r=render;render=function(){_r();secPanel()}}
 A.qsec=d=>{U.qsec=U.qsec===d.k?'':d.k;render()};
+/* ====== re-applied on the new design: sections + actions become pills that open in the docked 4th window ====== */
+quoteSection=function(q,key,label,body,summary){U._sec[key]=body;U._secT[key]=label;U._pills.push([key,label,(summary||'').replace(/<[^>]+>/g,'').trim()]);return ''};
+{const _pq=pgQuote;pgQuote=function(){U._sec={};U._secT={};U._pills=[];let h=_pq.apply(this,arguments);if(!U._pills.length)return h;
+  h=h.replace(/<details class="quote-action-menu"><summary>More actions<\/summary>([\s\S]*?)<\/details>/,(m,inner)=>{U._sec.actions=inner;U._secT.actions='Quote actions';return '<button class="btn" data-act="qsec" data-k="actions">More actions ›</button>'});
+  const q=getQuote(U.id),short={contact:'👤 '+esc((q&&q.customer.name)||'Contact')+' · '+esc((q&&q.customer.address)||'no address'),rooms:'🏠 Rooms & areas',material:'🧱 Material & slabs',supplies:'🧰 Install supplies',pricing:'💲 Pricing'+(q?' · '+money(qTotal(q)):''),notes:'📝 Templating notes',history:'🕘 History',estimate:'⏱ Estimate'};
+  const order=['rooms','contact','material','supplies','pricing','notes','history','estimate'];
+  const pills=`<div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0 10px">${order.filter(k=>U._sec[k]!==undefined).map(k=>`<button class="btn sm" style="font-size:11px;padding:2px 9px;border-radius:99px;${U.qsec===k?'background:var(--ink);color:#fff':''}" data-act="qsec" data-k="${k}">${short[k]||esc(U._secT[k])}</button>`).join('')}</div>`;
+  if(U.qsec===undefined&&q&&!q.customer.address&&!q.customer.name)U.qsec='contact';
+  const a='<div class="card"><div class="row sb"><h2>Countertop drawing</h2>';const i=h.indexOf(a);return i<0?h+pills:h.slice(0,i)+pills+h.slice(i)}}
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
@@ -1650,6 +1663,26 @@ document.addEventListener('toggle',e=>{
   if(!id||!e.target.isConnected)return;
   if(e.target.open)openQuoteSections.add(id);else openQuoteSections.delete(id);
 },true);
+
+/* ====== LOGIN: choose role + password (any password works for now) · owner sees everything ====== */
+const LOGKEY='slabstone-login';
+const loginRole=()=>{try{const r=localStorage.getItem(LOGKEY);return ROLES.some(x=>x.id===r)?r:null}catch(e){return null}};
+const isOwner=()=>loginRole()==='manager';
+{const st=document.createElement('style');st.textContent=`.lg{min-height:100vh;background:linear-gradient(160deg,#0f2a25,#17302b 55%,#1f4a40);display:flex;align-items:center;justify-content:center;padding:20px}.lgc{background:#fff;border-radius:18px;max-width:640px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}.lgc h1{margin:0;letter-spacing:.14em;font-size:22px;color:#14302b}.lgc .sub{margin:4px 0 18px;color:#5b6f69}.lgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:16px}.lgr button{display:flex;align-items:center;gap:8px;border:1px solid #d7e0db;background:#fff;border-radius:12px;padding:10px 12px;font:600 13.5px system-ui;color:#14302b;cursor:pointer;text-align:left}.lgr button:hover{border-color:#176b5b}.lgr button.on{background:#dcebe3;border-color:#176b5b}.lgr button.own{grid-column:1/-1;background:#14302b;color:#fff}.lgr button.own.on{background:#176b5b}.lgc .err{color:#b91c1c;font-size:13px;min-height:18px}`;document.head.appendChild(st)}
+function loginScreen(){const sel=U.lg&&U.lg.role||'';
+ $('#app').innerHTML=`<div class="lg"><div class="lgc"><h1>SLABSTONE</h1><p class="sub">Shop floor · sign in</p><div class="small muted" style="margin-bottom:6px">Who are you?</div>
+ <div class="lgr">${ROLES.filter(r=>r.id!=='manager').map(r=>`<button class="${sel===r.id?'on':''}" data-act="lgPick" data-r="${r.id}"><span>${RICON[r.id]||'👤'}</span>${esc(r.n.replace(' (slab scan-in)',''))}</button>`).join('')}<button class="own ${sel==='manager'?'on':''}" data-act="lgPick" data-r="manager"><span>${RICON.manager}</span>Owner / Boss — sees everything</button></div>
+ <label class="f">Password</label><input id="lg-pw" type="password" placeholder="Any password works for now" autocomplete="off" value="${esc((U.lg&&U.lg.pw)||'')}"><div class="err" id="lg-err"></div>
+ <button class="btn pri" style="width:100%;padding:12px;font-size:15px" data-act="lgGo">Sign in${sel?' as '+esc(ROLES.find(r=>r.id===sel).n.replace(' (sees everything)','')):''}</button></div></div>`;const p=$('#lg-pw');if(p&&sel)p.focus()}
+Object.assign(A,{lgPick:d=>{const pw=($('#lg-pw')||{}).value||'';U.lg={role:d.r,pw};loginScreen()},
+ lgGo:()=>{const pw=($('#lg-pw')||{}).value||'',r=U.lg&&U.lg.role;if(!r){$('#lg-err').textContent='Choose who you are first.';return}if(!pw.trim()){$('#lg-err').textContent='Enter a password.';return}
+  try{localStorage.setItem(LOGKEY,r)}catch(e){}U.lg=null;S.role=r;U.id=null;U.page=role().nav[0];if(r==='receiver')U.tab='recv';save();render()},
+ logout:()=>{try{localStorage.removeItem(LOGKEY)}catch(e){}U.lg=null;U.id=null;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lg-pw')A.lgGo()});
+{const _sr=A.setRole;A.setRole=function(d){if(!isOwner())return;return _sr.apply(this,arguments)}}
+{const _r=render;render=function(){const lr=loginRole();if(!lr){loginScreen();return}if(S.role!==lr&&lr!=='manager'){S.role=lr}
+  _r();if(!isOwner()){const rail=$('#app .dept');if(rail)rail.remove();const w=$('#app .app4');if(w)w.style.gridTemplateColumns='1fr'}
+  const hd=$('#app header');if(hd&&!$('#lgout')){const b=document.createElement('button');b.id='lgout';b.className='btn sm';b.dataset.act='logout';b.textContent='Log out · '+(ROLES.find(r=>r.id===lr)||{n:''}).n.replace(' (sees everything)','');hd.appendChild(b)}}}
 
 load();render();restoreModal();startShopIcons();pull(true);
 </script>
