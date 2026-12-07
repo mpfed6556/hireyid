@@ -402,26 +402,35 @@ function pgQuote(){
  const q=getQuote(U.id);if(!q){U.id=null;return pgQuotes()}
  const ro=q.status==='job',d=ro?'disabled':'';
  const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${orderBtns(s,ro)}${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div></div>`:''}).join('');
- return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
- <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
- <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
- ${areasBar(q,ro)}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
-
- ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
+ const SEC={
+  areas:`${areasBar(q,ro)}`,
+  contact:`<div class="card"><h2>Address & contact</h2><div class="grid">
   <div><label class="f">Contact name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
   <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
   <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div style="grid-column:1/-1"><label class="f">Address (this is how the job is named everywhere)</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
-`:`<div class="card"><div class="row sb"><div class="small"><b>${esc(q.customer.name||'No contact')}</b> · ${esc(q.customer.phone||'')} · ${esc(q.customer.email||'')} · <b>${esc(q.customer.address||'no address')}</b></div><button class="btn sm" data-act="togContact">${U.qc?'Hide':'Edit address & contact'}</button></div></div>`}
- <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
- ${priceBanner(q,ro)}${bringCard(q,ro)}<div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
+`,
+  mat:` <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
+`,
+  sup:`${bringCard(q,ro)}`,
+  price:`<div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
   <table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
   ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table>
   <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>
- <div class="card"><h2>Notes for the templator</h2><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
+`,
+  notes:` <div class="card"><h2>Notes for the templator</h2><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
   <label class="f">General notes (sink model, overhangs, appliance specs, access…)</label><textarea data-f="q.notes" ${d}>${esc(q.notes)}</textarea>
   <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>
- <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>${estimateCard(q)}`;
+`,
+  hist:` <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>`,
+  est:`${estimateCard(q)}`};
+ if(!q.customer.address&&!q.customer.name&&U.qsec===undefined)U.qsec='contact';
+ const PILL=[['areas','🏠 Rooms & areas'],['contact','👤 '+esc(q.customer.name||'Contact')+' · '+esc(q.customer.address||'no address')],['mat','🧱 Material & slabs'+(q.slabs.length?' · '+q.slabs.length:'')],['sup','🧰 Install supplies'],['price','💲 Pricing · '+money(qTotal(q))],['notes','📝 Templating notes'],['hist','🕘 History'],['est','⏱ Estimate']];
+ const pills=`<div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0 10px">${PILL.map(([k,l])=>`<button class="btn sm" style="font-size:11px;padding:2px 9px;border-radius:99px;${U.qsec===k?'background:var(--ink);color:#fff':''}" data-act="qsec" data-k="${k}">${l}</button>`).join('')}</div>`;
+ return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
+ <div class="row sb" style="margin:10px 0"><div><h1 style="margin:0">Quote #${q.num}</h1></div>
+ <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
+${pills}${SEC[U.qsec]||''}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>${priceBanner(q,ro)}`;
 }
 function quoteText(q){
  const L=q.lines.map(l=>`  • ${l.desc} — ${l.qty} ${l.unit} × ${money(num(l.price))} = ${money(num(l.qty)*num(l.price))}`).join('\n');
@@ -1284,6 +1293,7 @@ function deptRail(){return `<nav class="dept"><div class="dh">Who’s working?</
 A.setRole=d=>{S.role=d.r;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()};
 {const st=document.createElement('style');st.textContent=`.app4{display:grid;grid-template-columns:176px minmax(0,1fr)}.dept{background:#1c1917;color:#e7e5e4;overflow:auto;height:calc(100vh - var(--hh,58px));padding:10px 8px;display:flex;flex-direction:column;gap:4px}.dept .dh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e;padding:4px 8px 6px}.drole{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;font:600 13px system-ui;cursor:pointer}.drole:hover{background:#292524}.drole.on{background:var(--acc);color:#fff}.drole .ic{font-size:16px}.drole .ct{margin-left:auto;background:#fde4d6;color:#9a3412;font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px}header select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}header label.small{font-size:0}@media(max-width:900px){.app4{display:block}.dept{height:auto;flex-direction:row;overflow-x:auto}.drole{white-space:nowrap}}`;document.head.appendChild(st)}
 {const _r=render;render=function(){_r();const sh=$('#app .shell');if(sh&&!$('#app .app4')){const w=document.createElement('div');w.className='app4';sh.parentNode.insertBefore(w,sh);w.innerHTML=deptRail();w.appendChild(sh)}}}
+A.qsec=d=>{U.qsec=U.qsec===d.k?'':d.k;render()};
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
