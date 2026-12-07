@@ -290,15 +290,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const EDGE={plain:{n:'Original line',c:'#ffffff'},polished:{n:'Polished',c:'#16a34a'},miter:{n:'Mitered',c:'#eab308'},wall:{n:'Not polished',c:'#dc2626'},seam:{n:'Seam',c:'#9333ea'},splash:{n:'Backsplash',c:'#2563eb'},waterfall:{n:'Waterfall',c:'#db2777'},bullnose:{n:'Bullnose / ogee',c:'#0891b2'}};
 const CUT={sink:{n:'Sink',w:30,h:18,c:'#0ea5e9'},cooktop:{n:'Cooktop',w:30,h:21,c:'#f97316'},garbage:{n:'Garbage',w:12,h:12,c:'#84cc16'},faucet:{n:'Faucet hole',w:1.5,h:1.5,c:'#a855f7',round:1},outlet:{n:'Outlet',w:4,h:3,c:'#eab308'},other:{n:'Other cutout',w:12,h:12,c:'#64748b'}};
 const ROLES=[
- {id:'sales1',n:'Salesman 1',nav:['tasks','quotes','pay','issues','inv']},{id:'sales2',n:'Salesman 2',nav:['tasks','quotes','pay','issues','inv']},{id:'sales3',n:'Salesman 3',nav:['tasks','quotes','pay','issues','inv']},
+ {id:'sales1',n:'Salesman 1',nav:['tasks','quotes','pay','issues','msgs','inv']},{id:'sales2',n:'Salesman 2',nav:['tasks','quotes','pay','issues','msgs','inv']},{id:'sales3',n:'Salesman 3',nav:['tasks','quotes','pay','issues','msgs','inv']},
  {id:'bookkeeper',n:'Bookkeeper',nav:['tasks','pay','inv']},
  {id:'receiver',n:'Receiving (slab scan-in)',nav:['tasks','inv']},
  {id:'templator',n:'Templator',nav:['tasks','tpl','inv']},{id:'programmer',n:'Programmer',nav:['tasks','prog','inv']},{id:'operator',n:'Table operator',nav:['tasks','cut','inv']},
  {id:'polisher',n:'Polisher / finisher',nav:['tasks','pol','inv']},{id:'installer',n:'Installer',nav:['tasks','inst','van','inv']},
- {id:'salesmgr',n:'Sales manager',nav:['tasks','dsales','sched','quotes','pay','issues','inv']},
+ {id:'salesmgr',n:'Sales manager',nav:['tasks','dsales','sched','quotes','pay','issues','msgs','inv']},
  {id:'shopmgr',n:'Shop manager',nav:['tasks','dshop','sched','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
- {id:'manager',n:'Owner (sees everything)',nav:['tasks','dsales','dshop','sched','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
-const NAV={tasks:'My tasks',quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',sched:'Company schedule',van:'Van checklist',inv:'Inventory & Receiving'};
+ {id:'manager',n:'Owner (sees everything)',nav:['tasks','dsales','dshop','sched','quotes','pay','tpl','prog','cut','pol','inst','issues','msgs','rout','van','inv']}];
+const NAV={msgs:'Customer messages',tasks:'My tasks',quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',sched:'Company schedule',van:'Van checklist',inv:'Inventory & Receiving'};
 const QSTAT={draft:'Draft',sent:'Quote sent',deposit_requested:'Deposit requested',deposit_paid:'Deposit received',job:'Sent to templating'};
 
 /* ============ state ============ */
@@ -529,13 +529,13 @@ function header(){
  return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav></nav>
  ${['manager','shopmgr','salesmgr'].includes(S.role)?`<button class="btn sm" data-act="showAlerts">🔔 ${alerts().length}</button>`:''}<label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
 }
-const ICON={tasks:'✅',quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',sched:'📅',van:'🚐',inv:'📦'};
+const ICON={msgs:'✉',tasks:'✅',quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',sched:'📅',van:'🚐',inv:'📦'};
 function tileCounts(){
  const J=S.jobs,c={};
  c.quotes=visibleQuotes().filter(q=>q.status!=='job').length;c.tpl=J.filter(j=>j.stage==='template'&&j.deposit!==false).length;c.prog=J.filter(j=>j.stage==='program').length;c.cut=J.filter(j=>j.stage==='cut').length;
  c.pol=J.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)).length;c.inst=J.filter(j=>j.stage==='install'&&j.paid).length;
  c.pay=J.filter(j=>j.deposit===false||(j.stage==='install'&&!j.paid)).length;c.issues=S.issues.filter(i=>i.status==='open').length;c.inv=S.slabs.filter(s=>s.status==='arrived'||(s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered')).length;
- c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;c.tasks=myTasks().filter(t=>t.lvl!=='info').length;
+ c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;try{c.msgs=(myMsgs().filter(m=>!m.sent).length)+chatUnread()}catch(e){c.msgs=0};c.tasks=myTasks().filter(t=>t.lvl!=='info').length;
  return c}
 const placeholder='<div class="empty"><div><b style="font-size:17px;color:var(--ink)">Nothing open</b><br>Pick an item from the list — it opens here.</div></div>';
 function render(){
@@ -546,7 +546,7 @@ function render(){
  const groups=[
   ['Overview',['tasks','dsales','dshop','sched']],
   ['Job stages',['quotes','tpl','prog','cut','pol','inst']],
-  ['Operations',['pay','inv','issues','rout','van']]
+  ['Operations',['pay','inv','issues','msgs','rout','van']]
  ];
  const side=`<aside class="side" aria-label="Shop navigation">${groups.map(([label,stations])=>{
   const visible=stations.filter(n=>role().nav.includes(n));
@@ -747,8 +747,8 @@ function pgCutJob(){
 
 /* ============ INVENTORY & RECEIVING ============ */
 function pgInv(){
- if(U.tab==='out'&&!canMsgs())U.tab='slabs';const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
- const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['items','Shop stock & supplies'],...(canMsgs()?[['out','Customer messages ('+myMsgs().filter(m=>!m.sent).length+')']]:[])];
+ if(U.tab==='out')U.tab='slabs';const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
+ const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['items','Shop stock & supplies']];
  let b='';
  if(t==='slabs'||t==='rem'){
   const f=(U.sf2||'').toLowerCase(),list=S.slabs.filter(s=>(t==='rem')===!!s.rem&&s.status!=='used'&&(`${s.id} ${s.mat} ${s.type}`).toLowerCase().includes(f));
@@ -758,7 +758,7 @@ function pgInv(){
   b=`<div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>Unit</th><th>Price</th><th></th></tr>${S.price.map((p,i)=>`<tr><td><input data-f="S.price.${i}.name" value="${esc(p.name)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.cat" value="${esc(p.cat)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.unit" value="${esc(p.unit)}" style="width:80px" ${ro?'disabled':''}></td><td><input type="number" step=".01" data-f="S.price.${i}.price" value="${p.price}" style="width:110px" ${ro?'disabled':''}></td><td>${ro?'':`<button class="btn sm danger" data-act="rmPrice" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>${ro?'<p class="small muted">View only for your role. Switch to Manager to edit prices.</p>':'<button class="btn" style="margin-top:10px" data-act="addPriceRow">＋ Add item</button>'}</div>`;
  }else if(t==='items'){b=itemsTable();
  }else if(t==='out'){
-  b=`<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
+  b=msgsHtml();
  }else{
   const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
   b=matchWaitCard()+`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
@@ -1162,7 +1162,7 @@ function demoData(){
  save()}
 Object.assign(A,{demoData:()=>{demoData();render();toast('Sample business data loaded')},clearDemo:()=>{const ids=S.quotes.filter(q=>q.demo).map(q=>q.id);S.quotes=S.quotes.filter(q=>!q.demo);S.jobs=S.jobs.filter(j=>!j.demo);save();render();toast('Sample data removed')}});
 
-const PAGES={tasks:pgTasks,quotes:()=>U.id?pgQuote():pgQuotes(),tpl:()=>U.id?pgTplJob():pgTplList(),prog:()=>U.id?pgProgJob():pgProgList(),cut:()=>U.id?pgCutJob():pgCutList(),pol:()=>U.id?pgPolJob():pgPolList(),inst:()=>U.id?pgInstJob():pgInstList(),pay:pgPay,issues:pgIssues,dsales:pgDSales,dshop:pgDShop,rout:pgRout,van:pgVan,inv:pgInv};
+const PAGES={msgs:pgMsgs,tasks:pgTasks,quotes:()=>U.id?pgQuote():pgQuotes(),tpl:()=>U.id?pgTplJob():pgTplList(),prog:()=>U.id?pgProgJob():pgProgList(),cut:()=>U.id?pgCutJob():pgCutList(),pol:()=>U.id?pgPolJob():pgPolList(),inst:()=>U.id?pgInstJob():pgInstList(),pay:pgPay,issues:pgIssues,dsales:pgDSales,dshop:pgDShop,rout:pgRout,van:pgVan,inv:pgInv};
 
 /* ============ AREAS (rooms / projects) + SLAB ORDERS & PRICE CHECK ============ */
 const qpid=q=>q.pid||q.id,sibs=q=>S.quotes.filter(x=>qpid(x)===qpid(q));
@@ -1401,7 +1401,7 @@ function myTasks(){
   Q.filter(q=>q.status==='deposit_paid').forEach(q=>add('pri','Deposit received — mark complete to send to templating: '+(q.address||q.name||q.num),'','quotes',q.id));
   S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').forEach(s=>add('warn','Price check needed: slab '+s.id,'Compare actual cost to the quote','pay'));
   S.issues.filter(i=>i.status==='open'&&ISSUE[i.cat]&&ISSUE[i.cat].to==='sales').forEach(i=>add('bad','Issue routed to sales','','issues'));
-  const um=myMsgs().filter(m=>!m.sent).length;if(um)add('warn',um+' customer message(s) to send','','inv')}
+  const um=myMsgs().filter(m=>!m.sent).length;if(um)add('warn',um+' customer message(s) to send','','msgs')}
  else if(r==='bookkeeper'){J.filter(j=>j.deposit===false).forEach(j=>add('warn','Mark deposit received: '+jt(j),'Templating is blocked until then','pay'));
   J.filter(j=>j.stage==='install'&&!j.paid).forEach(j=>add('warn','Mark paid: '+jt(j),'Installer is blocked until then','pay'));
   S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').forEach(s=>add('warn','Slab order processed: '+s.id,'Price check','pay'))}
@@ -1534,10 +1534,46 @@ quoteSection=function(q,key,label,body,summary){U._sec[key]=body;U._secT[key]=la
 {const _pq=pgQuote;pgQuote=function(){U._sec={};U._secT={};U._pills=[];let h=_pq.apply(this,arguments);if(!U._pills.length)return h;
   h=h.replace(/<details class="quote-action-menu"><summary>More actions<\/summary>([\s\S]*?)<\/details>/,(m,inner)=>{U._sec.actions=inner;U._secT.actions='Quote actions';return '<button class="btn" data-act="qsec" data-k="actions">More actions ›</button>'});
   const q=getQuote(U.id),short={contact:'👤 '+esc((q&&q.customer.name)||'Contact')+' · '+esc((q&&q.customer.address)||'no address'),rooms:'🏠 Rooms & areas',material:'🧱 Material & slabs',supplies:'🧰 Install supplies',pricing:'💲 Pricing'+(q?' · '+money(qTotal(q)):''),notes:'📝 Templating notes',history:'🕘 History',estimate:'⏱ Estimate'};
-  const order=['rooms','contact','material','supplies','pricing','notes','history','estimate'];
+  const parts=['contact','material','supplies','pricing','notes','history','estimate'].filter(k=>U._sec[k]!==undefined);
+  if(parts.length){U._sec.info=parts.map(k=>`<h3 style="margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)">${esc(U._secT[k]||k)}</h3>${U._sec[k]}`).join('');U._secT.info='Client info & notes';short.info='👤 Client info & notes';parts.forEach(k=>{delete U._sec[k]});if(U.qsec&&parts.includes(U.qsec))U.qsec='info'}
+  const order=['rooms','info'];
   const pills=`<div class="row" style="gap:5px;flex-wrap:wrap;margin:6px 0 10px">${order.filter(k=>U._sec[k]!==undefined).map(k=>`<button class="btn sm" style="font-size:11px;padding:2px 9px;border-radius:99px;${U.qsec===k?'background:var(--ink);color:#fff':''}" data-act="qsec" data-k="${k}">${short[k]||esc(U._secT[k])}</button>`).join('')}</div>`;
-  if(U.qsec===undefined&&q&&!q.customer.address&&!q.customer.name)U.qsec='contact';
+  if(U.qsec===undefined&&q&&!q.customer.address&&!q.customer.name)U.qsec='info';
   const a='<div class="card"><div class="row sb"><h2>Countertop drawing</h2>';const i=h.indexOf(a);return i<0?h+pills:h.slice(0,i)+pills+h.slice(i)}}
+function msgsHtml(){return `<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>')}
+function pgMsgs(){const tab=U.mt||'chat',n=myMsgs().filter(m=>!m.sent).length;return `<h1>Customer messages</h1><p class="sub">Conversations with customers and queued updates</p><div class="tabs"><button class="${tab==='chat'?'on':''}" data-act="mtab" data-k="chat">Conversations (${chatThreads().length})</button><button class="${tab==='q'?'on':''}" data-act="mtab" data-k="q">Queued updates (${n})</button></div>${tab==='chat'?pgThreads():msgsHtml()}`}
+/* ====== CUSTOMER CHAT (demo): threads list + live conversation in the docked window ====== */
+const ckey=c=>((c.address||'')+'|'+(c.name||'')).trim().toLowerCase();
+function chatThreads(){S.chats=S.chats||{};return Object.entries(S.chats).map(([k,v])=>({k,...v})).filter(t=>seeAll()||t.owner===S.role).sort((a,b)=>((b.msgs[b.msgs.length-1]||{}).t||0)-((a.msgs[a.msgs.length-1]||{}).t||0))}
+function chatUnread(){return chatThreads().filter(t=>t.unread).length}
+function seedChats(){S.chats=S.chats||{};const now=Date.now(),M=60e3,H=3600e3,add=(q,msgs,ch)=>{const c=q.customer,k=ckey(c);S.chats[k]={owner:q.owner,name:c.name,address:c.address,ch:ch||c.pref||'sms',phone:c.phone,unread:false,msgs:msgs.map(([f,t,ago])=>({id:uid(),from:f,text:t,t:now-ago}))}};
+ const by=a=>S.quotes.find(q=>q.customer.address===a&&q.testproj);
+ let q;
+ if(q=by('214 Willow Way')){add(q,[['us','Hi Marisol, this is Slabstone — your quote #'+q.num+' for the kitchen is ready: $'+Math.round(qTotal(q)).toLocaleString()+'. Let me know if you have any questions!',46*H],['cust','Thank you! Is the waterfall on the island included in that price?',44*H],['us','Yes — the waterfall end and the mitered corner are both included.',43.5*H],['cust','Great. How do I put down the deposit?',26*H],['us','I just sent a deposit request for 50%. You can pay by card or check — whichever is easier.',25*H],['cust','Can I drop a check off at the showroom on Friday?',2*H]]);S.chats[ckey(q.customer)].unread=true}
+ if(q=by('87 Harbor Rd'))add(q,[['us','Hi David — deposit received, thank you! We will schedule your template this week.',70*H],['cust','Perfect. Mornings are best, I work from home.',69*H],['us','Template is set for Thursday between 9 and 11. Our templator will text when they are 20 minutes away.',68*H],['cust','Thursday works. Should I clear the vanity area first?',67*H],['us','Please empty the vanity and under-sink cabinet so he can measure the walls. Thanks!',66.5*H]],'sms');
+ if(q=by('56 Cedar Ct'))add(q,[['us','Good news — we got the slab matched for the cabinet run. Cutting is next.',30*H],['cust','Awesome. Any chance the install can be moved up a day? The cabinets are ready Monday.',28*H],['us','Let me check with the shop and get right back to you.',27.5*H],['cust','Thanks!',27*H]],'email');S.chats[ckey(by('56 Cedar Ct').customer)].unread=true;
+ if(q=by('441 Pine Hill Rd'))add(q,[['us','Hi Tom — your countertops are ready for installation Thursday morning. Install crew arrives around 8:30.',20*H],['cust','Great! Will it take long? I have a call at 10.',19*H],['us','About 3–4 hours. The crew will start in the kitchen and keep things quiet before 10.',18.5*H],['cust','Perfect, thanks.',18*H]],'whatsapp');
+ S.chatSeed=true;save()}
+const CANNED=[['📅 Template date','Your template is scheduled for {tpl}. Our templator will text when on the way.'],['💵 Deposit received','We received your deposit — thank you! We will schedule your template.'],['🚚 Install reminder','Reminder: your install is {inst}. The crew will arrive in the morning.'],['📷 Slab photo','Here is the slab we picked for your project — let me know what you think!']];
+const REPLIES=[[/deposit|pay|check|card/i,['Sounds good, thank you!','Got it — will do that today.']],[/template|measure|thursday|friday|monday|tomorrow|schedule/i,['That works for me, thank you!','Perfect, see you then.','Can we do an hour later?']],[/install|crew|arrive/i,['Great, we will be home.','Thanks! Will the crew need access to the garage?']],[/slab|photo|price|quote|include/i,['Looks beautiful! Let’s go with that.','Thanks — can you send the total once more?']],[/.*/,['Thanks for letting me know!','Okay, sounds good.','Got it, thanks 👍']]];
+const bubble=m=>`<div class="bub ${m.from==='us'?'me':'cu'}"><div>${esc(m.text)}</div><small>${m.from==='us'?esc(m.by||'You'):''}${m.from==='us'?' · ':''}${new Date(m.t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}</small></div>`;
+function chatBody(k){const t=S.chats[k];return `<div id="chat-msgs" class="chatmsgs">${t.msgs.map(bubble).join('')}${t.typing?'<div class="bub cu typing"><span></span><span></span><span></span></div>':''}</div>`}
+function chatOpen(k){const t=S.chats[k];if(!t)return;t.unread=false;save();U.chat=k;
+ const chips=CANNED.map(([l,x],i)=>`<button class="btn sm" data-act="chatCanned" data-i="${i}" style="font-size:11px">${l}</button>`).join('');
+ modal(esc(t.name)+' · <span style="font-weight:500;font-size:13px">'+esc(t.address)+'</span>',`<div class="small muted" style="margin-bottom:6px">via ${CH[t.ch]||t.ch} · ${esc(t.phone||'')} · <i>Demo chat — messages are not sent to real phones yet</i></div>${chatBody(k)}`,`<div style="width:100%"><div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:6px">${chips}</div><div class="row" style="gap:6px"><input id="chat-in" placeholder="Type a message…" style="flex:1" autocomplete="off"><button class="btn pri" data-act="chatSend">Send</button></div></div>`);
+ chatScroll();const i=$('#chat-in');if(i)i.focus();if(typeof render==='function')refreshChatBadges()}
+function chatScroll(){const m=$('#chat-msgs');if(m)m.scrollTop=m.scrollHeight}
+function chatRefresh(){const k=U.chat,m=$('#chat-msgs');if(!m||!S.chats[k])return;m.outerHTML=chatBody(k);chatScroll()}
+function refreshChatBadges(){const c=$('[data-p=msgs] .ct');if(c)c.textContent=chatUnread()||'';}
+function chatPush(k,from,text,by){const t=S.chats[k];t.msgs.push({id:uid(),from,text,t:Date.now(),by});save()}
+function chatReply(k){const t=S.chats[k];if(!t)return;t.typing=true;chatRefresh();const last=(t.msgs.filter(m=>m.from==='us').pop()||{}).text||'';
+ setTimeout(()=>{if(!S.chats[k])return;const pool=(REPLIES.find(([re])=>re.test(last))||REPLIES[REPLIES.length-1])[1];t.typing=false;chatPush(k,'cust',pool[Math.floor(Math.random()*pool.length)]);if(U.chat===k&&$('#chat-msgs'))chatRefresh();else{t.unread=true;save();if(U.page==='msgs')render()}},1800+Math.random()*2200)}
+Object.assign(A,{mtab:d=>{U.mt=d.k;render()},chatOpen:d=>chatOpen(d.k),
+ chatSend:()=>{const i=$('#chat-in'),k=U.chat;if(!i||!k||!i.value.trim())return;chatPush(k,'us',i.value.trim(),ownerName(S.role)||'You');i.value='';chatRefresh();chatReply(k);i.focus()},
+ chatCanned:d=>{const k=U.chat,t=S.chats[k],q=S.quotes.find(x=>ckey(x.customer)===k)||{},j=S.jobs.find(x=>ckey(x.customer)===k)||{},fd=x=>x?new Date(x+'T12:00').toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'}):'soon';const i=$('#chat-in');i.value=CANNED[+d.i][1].replace('{tpl}',fd(j.tplDate)).replace('{inst}',fd(j.instDate));i.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat-in'){e.preventDefault();A.chatSend()}});
+function pgThreads(){const T=chatThreads();return `<div class="card muted small" style="margin-bottom:10px">Demo conversations — click a customer to open the chat. Replies from customers are simulated for now; real SMS/WhatsApp/email sending comes with the messaging connection.</div>${T.map(t=>{const l=t.msgs[t.msgs.length-1]||{};return `<div class="item" data-act="chatOpen" data-k="${esc(t.k)}"><div style="min-width:0"><b>${esc(t.name)}</b> <span class="muted small">· ${esc(t.address)}</span><div class="small ${t.unread?'':'muted'}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${t.unread?'font-weight:700':''}">${l.from==='us'?'You: ':''}${esc(l.text||'')}</div></div><div style="text-align:right"><span class="muted small">${CH[t.ch]||t.ch}</span>${t.unread?'<br><span class="badge b-ok">New</span>':''}</div></div>`}).join('')||'<div class="card muted">No conversations yet.</div>'}`}
+{const st=document.createElement('style');st.textContent='.chatmsgs{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 330px);overflow:auto;padding:4px 2px}.bub{max-width:82%;padding:8px 12px;border-radius:14px;line-height:1.35;font-size:14px}.bub small{display:block;font-size:10px;opacity:.7;margin-top:3px}.bub.me{align-self:flex-end;background:#176b5b;color:#fff;border-bottom-right-radius:4px}.bub.cu{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}.typing{display:flex;gap:4px;padding:12px 14px}.typing span{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:bl 1s infinite}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}';document.head.appendChild(st)}
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
@@ -1796,6 +1832,7 @@ function testProjects(){
  S.test6=true;save()}
 Object.assign(A,{testProjects:()=>{S.test6=false;testProjects();render();toast('6 test projects added')}});
 if(!S.test6)testProjects();
+if(!S.chatSeed)seedChats();
 
 render();restoreModal();startShopIcons();pull(true);
 </script>
