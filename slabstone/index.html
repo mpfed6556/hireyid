@@ -215,6 +215,55 @@ label.f { font-size: 13px; }
   .pane { overflow: visible; }
   .shell.has-detail .pane.list, .shell.split:not(.has-detail) .pane.detail { display: none; }
 }
+
+/* Beginner workspace: the next action stays large and secondary details open on demand. */
+#app h1 { font-size: clamp(31px, 3vw, 46px); line-height: 1.08; font-weight: 780; }
+#app h2:not(.nav-heading) { font-size: clamp(19px, 1.6vw, 25px); }
+#app .sub, #app .muted.small, #app .small.muted { font-size: 12px; line-height: 1.45; }
+#app .sub { margin-bottom: 20px; }
+#app .btn.pri { min-height: 47px; padding: 10px 17px; font-size: 17px; font-weight: 750; }
+#app .tile { font-size: 14px; min-height: 44px; }
+#app .tile.on { font-weight: 780; }
+#app .drole.on { font-size: 14px; font-weight: 780; }
+#app .tile .ic, #app .drole .ic { flex: 0 0 21px; display: grid; place-items: center; }
+.ui-icon {
+  display: inline-block; width: 1.15em; height: 1.15em; aspect-ratio: 1;
+  vertical-align: -.19em; fill: none; stroke: currentColor; stroke-width: 1.65;
+  stroke-linecap: round; stroke-linejoin: round; pointer-events: none; flex: none;
+  background: transparent;
+}
+.skmain svg.ui-icon { display: inline-block; width: 1.15em; height: 1.15em; aspect-ratio: 1; background: transparent; }
+.ic .ui-icon { width: 19px; height: 19px; }
+.task-list { display: grid; gap: 8px; max-width: 850px; }
+.task-card { width: 100%; text-align: left; color: var(--ink); font: inherit; margin: 0; min-height: 62px; }
+.task-card b { display: block; font-size: clamp(17px, 1.6vw, 22px); line-height: 1.2; }
+.task-next { color: var(--acc); font-size: 26px; }
+.quote-top { margin: 12px 0 14px; }
+.quote-actions { align-items: center; }
+.quote-action-menu { position: relative; }
+.quote-action-menu summary, .quote-filters summary { cursor: pointer; color: var(--acc2); font-size: 13px; font-weight: 720; padding: 9px 4px; }
+.quote-action-menu .row { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; width: min(240px, 65vw); padding: 9px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 25px #173b3526; }
+.quote-action-menu .row .btn { width: 100%; text-align: left; }
+.quote-section { padding: 0; margin-bottom: 8px; }
+.quote-section summary { cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 15px; list-style: none; font-weight: 760; font-size: 16px; }
+.quote-section summary::-webkit-details-marker { display: none; }
+.quote-section summary::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: auto; border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); flex: none; }
+.quote-section[open] summary::after { transform: rotate(225deg); }
+.quote-section summary .small { font-weight: 520; }
+.quote-section[open] summary { border-bottom: 1px solid var(--line); }
+.quote-section-body { padding: 12px 15px; }
+.quote-section-body > .card { margin: 0; padding: 0; border: 0; box-shadow: none; }
+.quote-section-body .row > h2:empty { display: none; }
+.quote-section-body table { min-width: 490px; }
+.quote-section-body .table-scroll { overflow-x: auto; }
+.quote-filters { margin: 4px 0 12px; }
+.quote-filters .tabs { margin-top: 4px; }
+.skbar [data-sv="rectangle"], .skbar [data-sv="shape"], .skbar [data-sv="cutout"] { font-weight: 750; }
+@media (max-width: 500px) {
+  .quote-top { align-items: flex-start; flex-direction: column; }
+  .quote-actions { width: 100%; justify-content: space-between; }
+  #app .quote-actions .btn.pri { font-size: 16px; }
+}
 </style>
 </head>
 <body>
@@ -528,8 +577,8 @@ const qTotal=q=>q.lines.reduce((a,l)=>a+num(l.qty)*num(l.price),0);
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all';
  const shown=qs.filter(q=>f==='all'||q.status===f);
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'}</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
- <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'}</p></div><button class="btn pri" data-act="newQuote">＋ New quote</button></div>
+ <details class="quote-filters" ${f!=='all'?'open':''}><summary>Filter quotes &amp; sample</summary><div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div><button class="btn sm" data-act="sampleQuote">Load sample quote</button></details>
  ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}</b><div class="small muted">${esc(q.customer.name||'')} ${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
 }
 function newQuote(){
@@ -542,25 +591,28 @@ function pgQuote(){
  const ro=q.status==='job',d=ro?'disabled':'';
  const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${orderBtns(s,ro)}${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div></div>`:''}).join('');
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
- <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
- <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">Transfer quote</button><button class="btn pri" data-act="completeQ">Send to templating</button>`}</div></div>
- ${areasBar(q,ro)}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
+ <div class="row sb quote-top"><div><h1>Quote #${q.num}</h1></div>
+ 
+  <div class="row quote-actions">${ro?'<span class="muted">This quote is now a job.</span>':`<button class="btn pri" data-act="${q.status==='draft'?'sendQuote':'completeQ'}">${q.status==='draft'?'Send quote':'Send to templating'}</button><details class="quote-action-menu"><summary>More actions</summary><div class="row">${q.status==='draft'?'<button class="btn" data-act="completeQ">Send to templating</button>':'<button class="btn" data-act="sendQuote">Send quote</button>'}<button class="btn" data-act="depositReq">Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">Transfer quote</button></div></details>`}</div></div>
+  <div class="card"><div class="row sb"><h2>Countertop drawing</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
 
+ ${quoteSection(q,'rooms','Rooms & areas',areasBar(q,ro),'<span class="muted small">'+esc(areaOf(q))+'</span>')}
  ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
   <div><label class="f">Contact name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
   <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
   <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div style="grid-column:1/-1"><label class="f">Address (this is how the job is named everywhere)</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
 `:`<div class="card"><div class="row sb"><div class="small"><b>${esc(q.customer.name||'No contact')}</b> · ${esc(q.customer.phone||'')} · ${esc(q.customer.email||'')} · <b>${esc(q.customer.address||'no address')}</b></div><button class="btn sm" data-act="togContact">${U.qc?'Hide':'Edit address & contact'}</button></div></div>`}
- <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
- ${priceBanner(q,ro)}${bringCard(q,ro)}<div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
-  <table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
-  ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table>
-  <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>
- <div class="card"><h2>Notes for the templator</h2><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
+ ${quoteSection(q,'material','Material & slabs',`<div class="card"><div class="row sb">${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>`, '<span class="muted small">'+q.slabs.length+' selected</span>')}
+ ${priceBanner(q,ro)}${quoteSection(q,'supplies','Installation supplies',bringCard(q,ro))}${quoteSection(q,'pricing','Pricing',`<div class="card"><div class="row sb">${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
+  <div class="table-scroll"><table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
+  ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table></div>
+  <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>`, '<span class="muted small">'+money(qTotal(q))+'</span>')}
+ ${quoteSection(q,'notes','Templating notes',`<div class="card"><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
   <label class="f">General notes (sink model, overhangs, appliance specs, access…)</label><textarea data-f="q.notes" ${d}>${esc(q.notes)}</textarea>
-  <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>
- <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>${estimateCard(q)}`;
+  <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>`)}
+ ${quoteSection(q,'history','History',`<div class="card">${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>`)}
+ ${quoteSection(q,'estimate','Estimate details',estimateCard(q))}`;
 }
 function quoteText(q){
  const L=q.lines.map(l=>`  • ${l.desc} — ${l.qty} ${l.unit} × ${money(num(l.price))} = ${money(num(l.qty)*num(l.price))}`).join('\n');
@@ -1113,8 +1165,8 @@ function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
  const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
  const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'} · By job address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
- <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'} · By job address</p></div><button class="btn pri" data-act="newQuote">＋ New quote</button></div>
+ <details class="quote-filters" ${f!=='all'?'open':''}><summary>Filter quotes &amp; sample</summary><div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div><button class="btn sm" data-act="sampleQuote">Load sample quote</button></details>
  ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
 Object.assign(A,{addArea:()=>{const q=getQuote(U.id),n=newQuote();n.owner=q.owner;n.pid=qpid(q);q.pid=qpid(q);n.customer=JSON.parse(JSON.stringify(q.customer));n.area='New area';n.log=[{t:Date.now(),x:'Area added to project (from #'+q.num+')'}];save();go('quotes',n.id)}});
 /* slab orders */
@@ -1351,7 +1403,7 @@ function myTasks(){
  else alerts().forEach(a=>add(a.lvl==='bad'?'bad':a.lvl==='warn'?'warn':'info',a.t,'',a.p));
  return T}
 function pgTasks(){const T=myTasks(),who=role().n,col={bad:'#ef4444',warn:'#f59e0b',pri:'#16a34a',info:'#94a3b8'};
- return `<h1>My tasks</h1><p class="sub">${esc(who)} · what needs doing right now. Click a task to open it.</p>${T.length?T.map((t,i)=>`<div class="item" data-act="openTask" data-i="${i}" style="border-left:6px solid ${col[t.lvl]}"><div><b>${esc(t.t)}</b>${t.sub?`<div class="small muted">${esc(t.sub)}</div>`:''}</div><span class="muted">›</span></div>`).join(''):'<div class="card"><b>All clear ✔</b><p class="small muted">Nothing is waiting on you.</p></div>'}`}
+ return `<h1>My tasks</h1><p class="sub">${esc(who)}</p>${T.length?`<div class="task-list">${T.map((t,i)=>`<button type="button" class="item task-card" data-act="openTask" data-i="${i}" style="border-left:6px solid ${col[t.lvl]}"><div><b>${esc(t.t)}</b>${t.sub?`<div class="small muted">${esc(t.sub)}</div>`:''}</div><span class="task-next" aria-hidden="true">›</span></button>`).join('')}</div>`:'<div class="card"><b>All clear ✔</b><p class="small muted">Nothing is waiting on you.</p></div>'}`}
 A.openTask=d=>{const t=myTasks()[+d.i];if(t)go(t.p,t.id)};
 /* ====== invoice (opens from Payments) ====== */
 function invoiceHtml(j){const c=j.customer||{},L=j.lines||[],dt2=x=>x?new Date(x).toLocaleDateString():'—';
@@ -1449,7 +1501,108 @@ document.addEventListener('change',e=>{
   save();const y=scrollY;render();scrollTo(0,y)})}
 });
 
-load();render();restoreModal();pull(true);
+
+/* Use a consistent set of line icons for the shop interface. */
+const lineIcons={
+  cursor:'M4 3l15 9-7 2-3 7z', pencil:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3',
+  scissors:'M8 8l12 12 M8 16L20 4 M8 8a3 3 0 1 1 0-6a3 3 0 0 1 0 6 M8 22a3 3 0 1 1 0-6a3 3 0 0 1 0 6',
+  camera:'M3 7h5l2-3h4l2 3h5v13H3z M15 13a3 3 0 1 1-6 0a3 3 0 0 1 6 0',
+  bell:'M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 21h4',
+  check:'M5 12l4 4L19 6', note:'M6 3h9l3 3v15H6z M9 10h6 M9 14h6 M9 17h4',
+  ruler:'M4 4v16h16z M8 11v5h5', screen:'M3 5h18v12H3z M8 21h8 M12 17v4',
+  saw:'M3 5h6l12 12-3 3-3-3-2 1-2-4-2 1-2-4-3 1z',
+  sparkle:'M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z M19 13v7 M16 17h7',
+  truck:'M3 6h12v11H3z M15 10h4l3 4v3h-7 M8 17a2 2 0 1 1-4 0 M20 17a2 2 0 1 1-4 0',
+  money:'M3 6h18v12H3z M15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0', alert:'M12 3l10 17H2z M12 9v5 M12 17h.01',
+  chart:'M4 4v16h16 M7 15l4-4 3 2 5-6', factory:'M3 21V9l6 4V9l6 4V4h4l2 17z M7 17h1 M12 17h1 M17 17h1',
+  calendar:'M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5 M8 14h2 M14 14h2 M8 17h2',
+  box:'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
+  mail:'M3 5h18v14H3z M3 6l9 7 9-7', play:'M8 4l12 8-12 8z',
+  tag:'M3 4h9l9 9-8 8-10-10z M7 8h.01', print:'M7 8V3h10v5 M7 17H3V8h18v9h-4 M7 13h10v8H7z',
+  dot:'M16 12a4 4 0 1 1-8 0a4 4 0 0 1 8 0', search:'M15 15l5 5 M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0',
+  broom:'M13 12l7-9 M6 11l8 5-5 5-6-4z M6 15l5 4', repeat:'M5 9V6h14l-3-3 M19 15v3H5l3 3',
+  boxOutline:'M4 4h16v16H4z', tool:'M14 7l4-4a5 5 0 0 1-6 7l-7 10-3-3 9-8a5 5 0 0 1 5-7z',
+  pin:'M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13z M12 9h.01',
+  receipt:'M5 3h14v18l-3-2-4 2-4-2-3 2z M8 8h8 M8 12h8 M8 16h5',
+  clock:'M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0 M12 6v6l4 2',
+  case:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18', lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
+  clip:'M9 14l7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l8-8 M8 15l7-7',
+  up:'M12 20V4 M6 10l6-6 6 6', cloud:'M7 18h11a4 4 0 0 0 0-8h-1a6 6 0 0 0-11-2 5 5 0 0 0 1 10z',
+  save:'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7',
+  person:'M16 7a4 4 0 1 1-8 0a4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
+  receive:'M3 12h5l2 3h4l2-3h5v8H3z M12 3v9 M8 8l4 4 4-4', owner:'M3 7l5 5 4-7 4 7 5-5-3 12H6z',
+  plus:'M12 5v14 M5 12h14', close:'M6 6l12 12 M18 6L6 18', reset:'M4 11a8 8 0 1 1 2 7 M4 5v6h6',
+  pan:'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3-3',
+  rectangle:'M3 6h18v12H3z', shape:'M6 4h11l4 8-4 8H6l-3-8z',
+  cutout:'M4 4h16v16H4z M8 8h8v8H8z', minus:'M5 12h14'
+};
+const iconGroups={
+  cursor:'↖',pencil:'🖍 ✏',scissors:'✂',camera:'📷',bell:'🔔',check:'✅ ✔',note:'📝 🧠',
+  ruler:'📐',screen:'💻',saw:'🪚',sparkle:'✨',truck:'🚚 🚐',money:'💵 💲',alert:'⚠',
+  chart:'📈',factory:'🏭',calendar:'🗓 📅',box:'📦 🧱',mail:'✉',play:'▶',tag:'🏷',print:'🖨',
+  dot:'🔴 🟠 🔵',search:'🔎',broom:'🧹',repeat:'🔁',boxOutline:'⬜',tool:'🔧',pin:'📍',
+  receipt:'🧾',clock:'⏳ 🕘',case:'💼 🧑‍💼',lock:'🔒',clip:'📎',up:'⬆',cloud:'☁',save:'💾',
+  person:'👤',receive:'📥',owner:'👑',plus:'＋',minus:'－',close:'✕',reset:'⟲',
+  pan:'✥',rectangle:'▭',shape:'⬡',cutout:'⬚'
+};
+const iconByChar=new Map(Object.entries(iconGroups).flatMap(([name, chars])=>chars.split(' ').map(char=>[char,name])));
+const appGlyph=/(?:🧑‍💼|\p{Extended_Pictographic}|[＋－✕⟲✥▭⬡⬚])[\uFE0E\uFE0F]?/gu;
+const iconNames={bell:'Notifications',close:'Close',plus:'Add',minus:'Zoom out',reset:'Reset demo data',scissors:'Seam',print:'Print'};
+function iconElement(name){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('class','ui-icon');svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  path.setAttribute('d',lineIcons[name]);svg.append(path);return svg;
+}
+function replaceShopGlyphs(node){
+  const parent=node.parentElement;
+  if(!parent||parent.closest('svg,script,style,textarea,pre,[contenteditable]'))return;
+  const original=node.data,parts=document.createDocumentFragment();
+  let start=0,lastIcon='';
+  for(const match of original.matchAll(appGlyph)){
+    const name=iconByChar.get(match[0].replace(/[\uFE0E\uFE0F]/g,''));
+    if(!name)continue;
+    parts.append(original.slice(start,match.index));
+    if(!parent.closest('select,option'))parts.append(iconElement(name));
+    start=match.index+match[0].length;lastIcon=name;
+  }
+  if(!start)return;
+  parts.append(original.slice(start));node.replaceWith(parts);
+  const button=parent.closest('button');
+  if(button&&!button.hasAttribute('aria-label')&&(lastIcon==='bell'||!button.textContent.trim())){
+    const label=(button.dataset.sv==='zi'?'Zoom in':'')||button.title||iconNames[lastIcon];
+    if(label)button.setAttribute('aria-label',label);
+  }
+}
+function decorateShopIcons(node){
+  if(node.nodeType===Node.TEXT_NODE){replaceShopGlyphs(node);return}
+  if(node.nodeType!==Node.ELEMENT_NODE||node.closest('svg,script,style,textarea,pre,[contenteditable]'))return;
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  const texts=[];while(walker.nextNode())texts.push(walker.currentNode);
+  texts.forEach(replaceShopGlyphs);
+}
+function startShopIcons(){
+  const roots=['#app','#modal','#print','#toast'].map(s=>document.querySelector(s));
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==='characterData')replaceShopGlyphs(record.target);
+      else for(const added of record.addedNodes)decorateShopIcons(added);
+    }
+  });
+  roots.forEach(root=>{decorateShopIcons(root);observer.observe(root,{childList:true,subtree:true,characterData:true})});
+}
+const openQuoteSections=new Set();
+function quoteSection(q,key,label,body,summary=''){
+  const id=q.id+'-'+key;
+  return '<details class="card quote-section" data-section="'+id+'"'+(openQuoteSections.has(id)?' open':'')+'><summary><span>'+label+'</span>'+summary+'</summary><div class="quote-section-body">'+body+'</div></details>';
+}
+document.addEventListener('toggle',e=>{
+  const id=e.target.dataset?.section;
+  if(!id||!e.target.isConnected)return;
+  if(e.target.open)openQuoteSections.add(id);else openQuoteSections.delete(id);
+},true);
+
+load();render();restoreModal();startShopIcons();pull(true);
 </script>
 </body>
 </html>
