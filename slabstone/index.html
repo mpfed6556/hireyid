@@ -451,7 +451,7 @@ function pgTplJob(){
  <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">${esc(j.customer.address)} · ${esc(j.customer.phone)} · salesman: ${esc(ownerName(j.owner))}</p></div><div class="row"><button class="btn" data-act="compare">⇆ Compare photos with salesman info</button><button class="btn pri" data-act="completeTpl">✔ Template complete → Programming</button></div></div>
  <div class="g2"><div>
   <div class="card"><div class="row sb"><h2>Checklist</h2><span class="muted small">${done}/${j.checklist.length}</span></div><div class="bar" style="margin-bottom:8px"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div>
-   ${j.checklist.map((c,i)=>`<label class="chk ${c.done?'done':''}"><input type="checkbox" data-f="j.checklist.${i}.done" data-re="1" ${c.done?'checked':''}><span>${esc(c.t)}</span></label>`).join('')}</div>
+   ${j.checklist.map((c,i)=>`<div class="chk ${c.done?'done':''}" style="flex-wrap:wrap"><input type="checkbox" data-f="j.checklist.${i}.done" data-re="1" ${c.done?'checked':''}><span style="flex:1">${esc(c.t)}</span><button class="btn sm" style="padding:1px 6px;font-size:11px" title="Add a note" data-act="tplNote" data-i="${i}">📝${c.note?' ✓':''}</button>${c.note||c.open?`<input data-f="j.checklist.${i}.note" value="${esc(c.note||'')}" placeholder="Note for this step…" style="flex-basis:100%;margin-left:28px;font-size:12px;padding:4px 7px">`:''}</div>`).join('')}</div>
   <div class="card"><div class="row sb"><h2>Template photos</h2>${photoBtn('tpl',1)}</div><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
    <label class="f" style="margin-top:12px">Templator notes</label><textarea data-f="j.tplNotes" placeholder="Field changes, wall out of square, etc.">${esc(j.tplNotes)}</textarea></div></div>
  <div><div class="card"><h2>Salesman’s drawing</h2><p class="small muted">You can correct dimensions after measuring on site.</p><div data-sketch="jt"></div></div>
@@ -714,6 +714,7 @@ function returnBanner(j){
 function resolveReturn(j){
  S.issues.forEach(i=>{if(j.returned.ids.includes(i.id)){i.status='resolved';i.resolvedAt=Date.now()}});
  j.returned=null;j.stage='install';j.installAt=Date.now();save();toast('Sent back to the installer');go(U.page)}
+A.tplNote=d=>{const c=getJob(U.id).checklist[+d.i];c.open=!c.open;render();if(c.open){const i=$(`[data-f="j.checklist.${d.i}.note"]`);if(i)i.focus()}};
 A.resolveRet=()=>resolveReturn(getJob(U.id));
 
 /* ============ STATION 5 — POLISHING ============ */
