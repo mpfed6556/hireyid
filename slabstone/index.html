@@ -401,7 +401,7 @@ function pgQuote(){
  <div class="card"><h2>Notes for the templator</h2><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
   <label class="f">General notes (sink model, overhangs, appliance specs, access…)</label><textarea data-f="q.notes" ${d}>${esc(q.notes)}</textarea>
   <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>
- <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>`;
+ <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>${estimateCard(q)}`;
 }
 function quoteText(q){
  const L=q.lines.map(l=>`  • ${l.desc} — ${l.qty} ${l.unit} × ${money(num(l.price))} = ${money(num(l.qty)*num(l.price))}`).join('\n');
@@ -943,13 +943,13 @@ const areaOf=q=>q.area||'Main area';
 function areasBar(q,ro){
  const sb=sibs(q).sort((a,b)=>a.num-b.num),tot=sb.reduce((a,x)=>a+qTotal(x),0);
  return `<div class="card"><div class="row sb"><h2>Project areas at this address</h2><span class="muted small">${sb.length} area(s) · project total <b>${money(tot)}</b></span></div>
- <div class="row" style="margin-bottom:10px">${sb.map(x=>`<button class="tabs-chip btn ${x.id===q.id?'pri':''}" data-act="openQuote" data-id="${x.id}">#${x.num} ${esc(areaOf(x))} <span class="small">· ${x.when==='later'?'later':'now'} · ${QSTAT[x.status]}</span></button>`).join('')}${ro?'':'<button class="btn" data-act="addArea">＋ Add another area / room</button>'}</div>
- <div class="grid"><div><label class="f">This area / room (Kitchen, Master bath, Outdoor kitchen…)</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div><div><label class="f">When will this area be done?</label><select data-f="q.when" ${ro?'disabled':''}><option value="now" ${q.when!=='later'?'selected':''}>Now</option><option value="later" ${q.when==='later'?'selected':''}>Later</option></select></div></div>
+ <div class="row" style="margin-bottom:10px">${sb.map(x=>`<button class="tabs-chip btn ${x.id===q.id?'pri':''}" data-act="openQuote" data-id="${x.id}">#${x.num} ${esc(areaOf(x))} <span class="small">· ${QSTAT[x.status]}</span></button>`).join('')}${ro?'':'<button class="btn" data-act="addArea">＋ Add another area / room</button>'}</div>
+ <div><label class="f">This area / room (Kitchen, Master bath, Outdoor kitchen…)</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div>
  <p class="small muted">Each area has its own drawing, slabs, pricing and job — do the kitchen now and the bath later. Use “New quote” on the list for a different address or client.</p></div>`}
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
  const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
- const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}${q.when==='later'?' · <b>later</b>':''}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
+ const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
  return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1 · grouped by address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
  ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
@@ -971,6 +971,50 @@ Object.assign(A,{orderInfo:d=>{const s=slabOf(d.id);modal('Order details — '+e
  saveActual:d=>{const s=slabOf(d.id),o=s.order;o.processed=true;o.processedAt=Date.now();if(o.by==='client'){o.checked=true;o.actual=0}else o.actual=num(($('#oa')||{}).value);save();closeModal();render();toast(o.by==='shop'&&o.actual!==o.expected?'Price differs from the quote — salesman needs to check it':'Order recorded')},
  priceAdjust:d=>{const s=slabOf(d.id),q=orderQuote(s),v=s.order.actual-s.order.expected;if(!q)return;const ln={id:uid(),desc:`Slab price adjustment — ${s.id} ${s.mat}`,qty:1,unit:'each',price:v};q.lines.push(ln);const j=q.jobId&&getJob(q.jobId);if(j)j.lines.push({...ln,id:uid()});s.order.checked=true;s.order.adjusted=v;qlog(q,`Quote adjusted ${v>0?'+':''}${money(v)} after order price check`);notify(q,'priceChange',v);save();render();toast('Quote adjusted — customer message queued')},
  priceKeep:d=>{const s=slabOf(d.id),q=orderQuote(s);s.order.checked=true;if(q)qlog(q,`Order price checked for ${s.id}: kept quote price`);save();render()}});
+/* ============ COMPLETION ESTIMATE (salesman view) ============ */
+function addBiz(t,days){const d=new Date(t);let n=Math.ceil(days);while(n>0){d.setDate(d.getDate()+1);if(d.getDay()!==0&&d.getDay()!==6)n--}return d.getTime()}
+function estimate(q){
+ const now=Date.now(),j=q.jobId&&getJob(q.jobId),why=[];
+ const hist=(a,b)=>{const d=S.jobs.filter(x=>!x.demo||true).filter(x=>x[a]&&x[b]&&x[b]>x[a]).map(x=>(x[b]-x[a])/DAY);return d.length>=3?d.reduce((x,y)=>x+y,0)/d.length:0};
+ const sq=sqft(q.sketch),big=sq/60;
+ const base={template:[1.5,3],program:[.5,1.5],cut:[1,2+big],polish:[1,2.5],install:[1.5,4]};
+ const hv={template:hist('readyAt','progAt'),program:hist('progAt','cutAt'),cut:hist('cutAt','polishAt'),polish:hist('polishAt','installAt'),install:hist('installAt','doneAt')};
+ let usedHist=false;const T={};Object.keys(base).forEach(k=>{if(hv[k]){T[k]=[hv[k]*.75,hv[k]*1.4];usedHist=true}else T[k]=base[k].slice()});
+ /* slabs */
+ let sl=[0,0];const slabs=q.slabs.map(slabOf).filter(Boolean);
+ if(!slabs.length){sl=[5,12];why.push('No slab chosen yet — assuming a typical order lead time')}
+ slabs.forEach(s=>{let r;if(s.status==='in_stock'||s.status==='used')r=[0,0];else if(s.status==='arrived'){r=[1,2];why.push(`${s.id} arrived but is not scanned in yet`)}
+  else if(s.order&&s.order.orderedAt){const rem=(s.order.orderedAt+7*DAY-now)/DAY;r=[Math.max(1,rem-2),Math.max(3,rem+4)];why.push(`${s.id} ${s.mat} is on order${s.order.supplier?' with '+s.order.supplier:''} (about ${Math.round(r[0])}–${Math.round(r[1])} working days to arrive)`)}
+  else{r=[5,12];why.push(`${s.id} ${s.mat} is on order with no order details — assuming 5–12 days`)}
+  sl=[Math.max(sl[0],r[0]),Math.max(sl[1],r[1])]});
+ /* deposit */
+ const depOk=q.status==='deposit_paid'||(j&&j.deposit!==false);let dep=[0,0];
+ if(!depOk){dep=[1,5];why.push('Deposit not received yet — templating cannot start until it is')}
+ /* queues ahead */
+ const ahead=S.jobs.filter(x=>x!==j&&['template','program','cut','polish'].includes(x.stage)).length,qb=ahead*.25;
+ if(ahead)why.push(`${ahead} job(s) are currently ahead in the shop queues`);
+ /* where is the job now */
+ const order=['template','program','cut','polish','install'],cur=j?order.indexOf(j.stage):0;
+ if(j&&j.stage==='done')return{done:true};
+ const go=(lo,hi)=>{const r={};let tL=dep[0],tH=dep[1];const st=k=>order.indexOf(k)>=cur;
+  let low=lo?dep[0]:dep[0],high=dep[1];const seg=(k,i)=>st(k)?T[k][i]:0;
+  const progDone=[low+seg('template',0)+seg('program',0),high+seg('template',1)+seg('program',1)+qb*2];
+  const cutStart=[Math.max(progDone[0],cur>=2?0:sl[0]),Math.max(progDone[1],cur>=2?0:sl[1])];
+  const cutDone=[cutStart[0]+seg('cut',0)+qb*.5,cutStart[1]+seg('cut',1)+qb];
+  const polDone=[cutDone[0]+seg('polish',0),cutDone[1]+seg('polish',1)+qb*.5];
+  const paid=j?j.paid:false;const fin=[polDone[0]+T.install[0],polDone[1]+T.install[1]+(paid?0:2)];
+  return fin};
+ const [lo,hi]=go(0,1);if(j&&!j.paid)why.push('Install also needs the job marked paid');
+ if(q.sketch.pieces.length===0)why.push('No drawing yet — size assumptions are generic');
+ if(usedHist)why.push('Based partly on how long your recent jobs actually took in each station');
+ const conf=!q.sketch.pieces.length||!slabs.length?'Low':slabs.some(s=>s.status!=='in_stock')?'Medium':'Good';
+ return{from:addBiz(now,lo),to:addBiz(now,hi),lo,hi,why,conf}}
+function estimateCard(q){
+ const e=estimate(q);const f=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
+ if(e.done)return `<div class="card"><h2>Estimated completion</h2><p class="muted">This job is already complete.</p></div>`;
+ return `<div class="card" style="background:#f0f9ff;border-color:#7dd3fc"><div class="row sb"><h2>🗓 Estimated completion — salesman only</h2><span class="badge ${e.conf==='Good'?'b-ok':e.conf==='Medium'?'b-warn':'b-bad'}">${e.conf} confidence</span></div>
+ <div class="big" style="margin:4px 0">${f(e.from)} – ${f(e.to)}</div><p class="small muted">About ${Math.round(e.lo)}–${Math.round(e.hi)} working days from today, installed. Don’t share this with the customer as a promise — it updates as slabs arrive and the deposit and payment come in.</p>
+ ${e.why.length?`<ul class="small" style="margin:6px 0 0 18px">${e.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}</div>`}
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
