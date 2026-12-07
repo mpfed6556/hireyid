@@ -86,6 +86,111 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .lbl{border:2px solid #000;border-radius:6px;padding:8px;break-inside:avoid;background:#fff}.lbl .lh{display:flex;justify-content:space-between;align-items:center}.lbl .num{font-size:34px;font-weight:900}
 .lbl svg{width:100%;height:120px;background:#fafafa;border:1px solid #ddd;margin:4px 0}
 @media print{body>*:not(#print){display:none!important}#print .noprint{display:none}#print{position:static;padding:0}}
+
+/* Slabstone workspace */
+:root {
+  --ink: #172d2b;
+  --mut: #536760;
+  --bg: #eef2ef;
+  --card: #fff;
+  --line: #d9e2dc;
+  --acc: #14685b;
+  --acc2: #0e5147;
+}
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+#app > header {
+  background: linear-gradient(115deg, #173c36, #112b28);
+  box-shadow: 0 1px 0 #12312d;
+  padding: 12px 22px;
+}
+.brand { font-size: 17px; letter-spacing: .15em; }
+.brand small { color: #c2d7cf; font-size: 12px; letter-spacing: .02em; }
+#app > header label { color: #d6e5df; }
+#app > header select { background: #234640; border-color: #68847b; }
+.shell { grid-template-columns: 222px minmax(0, 1fr); }
+.shell.split { grid-template-columns: 222px clamp(280px, 23vw, 360px) minmax(0, 1fr); }
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: #fbfcfb;
+  padding: 18px 12px;
+}
+.nav-group { display: grid; gap: 4px; }
+.nav-heading {
+  margin: 0 0 4px 10px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 42px;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+.tile .ic { font-size: 15px; width: 21px; flex: none; text-align: center; }
+.tile:hover { background: #edf3ef; border-color: transparent; }
+.tile.on { background: #dceee6; color: #10483c; border-color: #bad9cb; }
+.tile .ct {
+  position: static;
+  flex: none;
+  margin-left: auto;
+  background: #deece5;
+  color: #184e42;
+  text-align: center;
+  font-size: 11px;
+  line-height: 19px;
+}
+.tile.on .ct { background: #c9e2d5; }
+.pane { padding: clamp(16px, 1.55vw, 26px); }
+.pane.list { background: #f7f9f7; }
+.pane.detail { background: var(--bg); }
+h1 { font-size: clamp(23px, 2vw, 30px); letter-spacing: -.035em; line-height: 1.18; }
+h2 { letter-spacing: -.015em; }
+.sub { margin-top: 4px; }
+.card, .kpi { border-radius: 14px; box-shadow: 0 2px 7px #12382d08; }
+.card, .item { overflow-wrap: anywhere; }
+.item { padding: 12px; }
+.item:hover { background: #f4faf6; }
+.item.sel { background: #e7f3eb; border-color: #76ad97; box-shadow: inset 3px 0 #247761; }
+.btn, .skbar .tb, input, select, textarea { border-color: #cbd9d1; }
+.btn, .skbar .tb { min-height: 36px; }
+.btn { white-space: normal; }
+.btn.sm { min-height: 31px; }
+.btn:hover, .skbar .tb:hover { background: #edf4ef; }
+.btn.pri, .btn.ok { color: #fff; }
+.btn.pri:hover, .btn.ok:hover { background: var(--acc2); }
+.btn.pri { box-shadow: 0 2px 5px #10483c24; }
+label.f { font-size: 13px; }
+.tabs { gap: 5px; margin-top: 8px; }
+.tabs button { min-height: 30px; padding: 4px 9px; font-size: 12px; color: var(--ink); }
+.tabs button.on, .skbar .tb.on { background: var(--acc2); color: #fff; border-color: var(--acc2); }
+.skbar { background: #f0f5f1; padding: 9px; }
+.skbar .tb { padding: 5px 9px; }
+.mh { background: #f3f7f4; }
+:where(button, a, input, select, textarea):focus-visible { outline: 2px solid #13806b; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .side { flex-direction: row; gap: 14px; padding: 9px 12px; }
+  .nav-group { display: flex; align-items: center; flex: none; }
+  .nav-heading { margin: 0 3px 0 0; }
+  .tile { min-width: auto; white-space: nowrap; }
+  .pane { padding: 14px; }
+}
+@media (max-width: 480px) {
+  #app > header { gap: 8px; padding: 8px 12px; }
+  #app > header nav:empty { display: none; }
+  #app > header select { max-width: 180px; }
+  .grid { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -352,7 +457,17 @@ function render(){
  if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
  const P=U.page,old={};document.querySelectorAll('.pane').forEach(e=>old[e.className.split(' ').pop()]=e.scrollTop);
  const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
- const cn=tileCounts(),side=`<aside class="side">${role().nav.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</aside>`;
+ const cn=tileCounts();
+ const groups=[
+  ['Overview',['tasks','dsales','dshop','sched']],
+  ['Job stages',['quotes','tpl','prog','cut','pol','inst']],
+  ['Operations',['pay','inv','issues','rout','van']]
+ ];
+ const side=`<aside class="side" aria-label="Shop navigation">${groups.map(([label,stations])=>{
+  const visible=stations.filter(n=>role().nav.includes(n));
+  if(!visible.length)return '';
+  return `<section class="nav-group" aria-label="${label}"><h2 class="nav-heading">${label}</h2>${visible.map(n=>`<button class="tile ${P===n?'on':''}" aria-current="${P===n?'page':'false'}" data-act="nav" data-p="${n}"><span class="ic" aria-hidden="true">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</section>`;
+ }).join('')}</aside>`;
  let body;
  if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det='';else if(P!=='quotes'&&getJob(U.id))det=projectBar(getJob(U.id),P)+det}const list=SPLIT[0]();
   body=`<div class="shell split ${U.id?'has-detail':''}">${side}<section class="pane list">${list}</section><section class="pane detail">${det||placeholder}</section></div>`}
@@ -389,7 +504,7 @@ const qTotal=q=>q.lines.reduce((a,l)=>a+num(l.qty)*num(l.price),0);
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all';
  const shown=qs.filter(q=>f==='all'||q.status===f);
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'}</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
  ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}</b><div class="small muted">${esc(q.customer.name||'')} ${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
 }
@@ -404,7 +519,7 @@ function pgQuote(){
  const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${orderBtns(s,ro)}${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div></div>`:''}).join('');
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
  <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
- <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
+ <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">Transfer quote</button><button class="btn pri" data-act="completeQ">Send to templating</button>`}</div></div>
  ${areasBar(q,ro)}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
 
  ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
@@ -555,7 +670,7 @@ function pgInv(){
   b=`<div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>Unit</th><th>Price</th><th></th></tr>${S.price.map((p,i)=>`<tr><td><input data-f="S.price.${i}.name" value="${esc(p.name)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.cat" value="${esc(p.cat)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.unit" value="${esc(p.unit)}" style="width:80px" ${ro?'disabled':''}></td><td><input type="number" step=".01" data-f="S.price.${i}.price" value="${p.price}" style="width:110px" ${ro?'disabled':''}></td><td>${ro?'':`<button class="btn sm danger" data-act="rmPrice" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>${ro?'<p class="small muted">View only for your role. Switch to Manager to edit prices.</p>':'<button class="btn" style="margin-top:10px" data-act="addPriceRow">＋ Add item</button>'}</div>`;
  }else if(t==='items'){b=itemsTable();
  }else if(t==='out'){
-  b=`<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
+  b=`<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All sales quotes</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
  }else{
   const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
   b=matchWaitCard()+`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
@@ -908,7 +1023,7 @@ function pgDSales(){
  if(avgClose)ins.push(`Quotes that win take on average <b>${fmt(avgClose)} days</b> to become jobs; average job is ${fmt(avgSq)} sq ft.`);
  const rows=Q.slice().sort((a,b)=>b.created-a.created).slice(0,25);
  return `<div class="row sb"><div><h1>Sales dashboard</h1><p class="sub">Every quote, job and client — filter by salesman or address</p></div>${S.quotes.some(q=>q.demo)?'<button class="btn danger" data-act="clearDemo">Remove sample data</button>':'<button class="btn" data-act="demoData">Load sample business data</button>'}</div>
- <div class="card"><div class="row"><div><label class="f">Salesman</label><select data-ch="dfsm"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${F.sm===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>
+ <div class="card"><div class="row"><div><label class="f">Salesman</label><select data-ch="dfsm"><option value="all">All sales quotes</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${F.sm===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>
  <div><label class="f">Address / customer</label><input data-ch="dfq" value="${esc(F.q)}" placeholder="search…" style="width:220px"></div><div><label class="f">Period</label><select data-ch="dfdays">${[[0,'All time'],[30,'Last 30 days'],[90,'Last 90 days'],[180,'Last 6 months']].map(([v,l])=>`<option value="${v}" ${F.days===v?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
  <div class="kpis">${k(open.length,'Open quotes')}${k(money(sum(open)),'Open quote value')}${k(openJ.length,'Open jobs')}${k(won.length,'Quotes won → jobs')}${k(Math.round(rate*100)+'%','Close rate (sent → job)')}${k(money(sum(won)),'Won value')}${k(Q.length?money(sum(Q)/Q.length):'—','Avg quote')}${k(S.issues.filter(i=>i.status==='open').length,'Open install issues')}</div>
  <div class="g2"><div class="card"><h2>Quote value by month</h2>${cols(months.map(x=>({l:x.l,v:x.qv})),short)}</div><div class="card"><h2>Won value by month</h2>${cols(months.map(x=>({l:x.l,v:x.wv,c:'#16a34a'})),short)}</div>
@@ -968,13 +1083,13 @@ function areasBar(q,ro){
  const sb=sibs(q).sort((a,b)=>a.num-b.num),tot=sb.reduce((a,x)=>a+qTotal(x),0);
  return `<div class="card"><div class="row sb"><h2>Project areas at this address</h2><span class="muted small">${sb.length} area(s) · project total <b>${money(tot)}</b></span></div>
  <div class="row" style="margin-bottom:10px">${sb.map(x=>`<button class="tabs-chip btn ${x.id===q.id?'pri':''}" data-act="openQuote" data-id="${x.id}">#${x.num} ${esc(areaOf(x))} <span class="small">· ${QSTAT[x.status]}</span></button>`).join('')}${ro?'':'<button class="btn" data-act="addArea">＋ Add another area / room</button>'}</div>
- <div><label class="f">This area / room (Kitchen, Master bath, Outdoor kitchen…)</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div>
- <p class="small muted">Each area has its own drawing, slabs, pricing and job — do the kitchen now and the bath later. Use “New quote” on the list for a different address or client.</p></div>`}
+ <div><label class="f">Room or area</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div>
+ <p class="small muted">Add rooms at the same address here. Use New quote for a different address.</p></div>`}
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
  const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
  const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1 · grouped by address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'} · By job address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
  ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
 Object.assign(A,{addArea:()=>{const q=getQuote(U.id),n=newQuote();n.owner=q.owner;n.pid=qpid(q);q.pid=qpid(q);n.customer=JSON.parse(JSON.stringify(q.customer));n.area='New area';n.log=[{t:Date.now(),x:'Area added to project (from #'+q.num+')'}];save();go('quotes',n.id)}});
@@ -1226,91 +1341,4 @@ A.printInvoice=d=>{const j=getJob(d.id);$('#print').innerHTML=`<div class="row n
 const PVIEWS=[['quote','💲 Quote'],['draw','✏️ Drawing'],['slabs','🧱 Slabs'],['files','📎 Files'],['photos','📷 Photos'],['notes','📝 Notes'],['hist','🕘 History']];
 const PV_HIDE={tpl:['files','photos'],prog:[],cut:['quote'],pol:['quote'],inst:[]};
 function projectBar(j,page){const hide=PV_HIDE[page]||[];
- return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><span class="small muted">Rest of the project:</span>${PVIEWS.filter(([k])=>!hide.includes(k)).map(([k,l])=>`<button class="btn sm" style="font-size:11px;padding:2px 8px" data-act="pview" data-k="${k}" data-id="${j.id}">${l}</button>`).join('')}</div>`}
-function pviewHtml(j,k){
- if(k==='quote')return invoiceHtml(j);
- if(k==='draw')return `<div style="background:#fdfcf9;border:1px solid var(--line);border-radius:10px">${svgFull(j.sketch,8)}</div><div class="small" style="margin-top:8px">${pieceList(j.sketch).map(p=>`${esc(p.name)} · ${dimsOf(p)} · ${esc(thk(p,j))}`).join('<br>')}</div>`;
- if(k==='slabs')return j.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · ${esc(s.th||'')} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div></div>`:''}).join('')||'<p class="muted">No slabs.</p>';
- if(k==='files')return filesList(j,false)+((j.pfiles||[]).length?'<h3>Programmer’s edited versions</h3>'+j.pfiles.map(v=>`<div class="small">✏️ ${esc(v.name)}</div>`).join(''):'');
- if(k==='photos')return `<div class="photos">${(j.photos||[]).map(p=>`<div class="ph"><img src="${p.src}"></div>`).join('')||'<span class="muted">No photos.</span>'}</div>`;
- if(k==='notes')return [['Salesman',j.notes],['Templator',j.tplNotes],['Programmer',j.prog&&j.prog.instr],['Polisher',j.pol&&j.pol.notes],['Polisher issues',j.pol&&j.pol.issues]].filter(x=>x[1]).map(([a,b])=>`<p><b>${a}:</b> ${esc(b)}</p>`).join('')||'<p class="muted">No notes.</p>';
- if(k==='hist')return (j.log||[]).slice().reverse().map(l=>`<div class="small">${new Date(l.t).toLocaleString()} — ${esc(l.x||"")}</div>`).join('')||'<p class="muted">No history yet.</p>'}
-A.pview=d=>{const j=getJob(d.id);if(!j)return;const n=(PVIEWS.find(x=>x[0]===d.k)||[0,d.k])[1];modal(n+' · '+jt(j),pviewHtml(j,d.k),'<button class="btn" data-act="closeModal">Close</button>')};
-A.togContact=()=>{U.qc=!U.qc;render()};
-/* ====== PERSISTENCE: never lose work · device copy + IndexedDB + optional server (Vercel) ====== */
-const UIKEY='slabstone-ui',DRKEY='slabstone-draft',MDKEY='slabstone-modal',API='/api/slabstone';
-let _dirty=false,_svN=0,_flushT=null,_pushT=null,_idb=null,srv={ok:false,ts:0,state:'local'};
-function fillDefaults(){const d=seed();for(const k in d)if(S[k]===undefined)S[k]=d[k]}
-function idbOpen(){return _idb||(_idb=new Promise((res,rej)=>{try{const r=indexedDB.open('slabstone',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
-function idbPut(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})).catch(()=>{})}
-function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})).catch(()=>null)}
-function flush(){clearTimeout(_flushT);if(!_dirty)return;_dirty=false;let txt;S._ts=Date.now();try{txt=JSON.stringify(S)}catch(e){return}
- try{localStorage.setItem(KEY,txt)}catch(e){/* device storage full — IndexedDB copy below still holds everything */}
- idbPut('state',txt);queuePush()}
-function save(){_dirty=true;_svN++;clearTimeout(_flushT);_flushT=setTimeout(flush,350)}
-function load(){let r=null;try{r=localStorage.getItem(KEY)}catch(e){}
- try{S=r?JSON.parse(r):seed()}catch(e){S=seed()}fillDefaults();
- try{const u=JSON.parse(localStorage.getItem(UIKEY)||'null');if(u)Object.assign(U,u)}catch(e){}U.mem=false;
- idbGet('state').then(t=>{if(!t)return;try{const o=JSON.parse(t);if((o._ts||0)>(S._ts||0)){const role=S.role;S=o;fillDefaults();S.role=role||S.role;render();toast('Restored your latest work')}}catch(e){}})}
-function saveUI(){try{const u={};['page','id','tab','qf','msf','tplq','sf2','qc','sd','df'].forEach(k=>{if(U[k]!==undefined)u[k]=U[k]});localStorage.setItem(UIKEY,JSON.stringify(u))}catch(e){}}
-{const _r=render;render=function(){_r();saveUI()}}
-['pagehide','beforeunload'].forEach(ev=>addEventListener(ev,flush));document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-/* open drawer + half-typed drawer fields survive a reload */
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act]'))window.__sv0=_svN},true);
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;setTimeout(()=>{const open=$('#modal')&&$('#modal').innerHTML.trim();
-  if(!open){localStorage.removeItem(MDKEY);localStorage.removeItem(DRKEY)}else if(window.__sv0===_svN&&b.dataset.act!=='closeModal'&&A[b.dataset.act]){try{localStorage.setItem(MDKEY,JSON.stringify({act:b.dataset.act,d:{...b.dataset}}));localStorage.removeItem(DRKEY)}catch(e){}}},0)});
-document.addEventListener('input',e=>{const el=e.target;if(!el.closest||!el.closest('#modal')||!el.id)return;let d={};try{d=JSON.parse(localStorage.getItem(DRKEY)||'{}')}catch(x){}d[el.id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem(DRKEY,JSON.stringify(d))}catch(x){}});
-document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.closest('#modal')||!el.id)return;let d={};try{d=JSON.parse(localStorage.getItem(DRKEY)||'{}')}catch(x){}d[el.id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem(DRKEY,JSON.stringify(d))}catch(x){}});
-{const _cm=A.closeModal;A.closeModal=function(){try{localStorage.removeItem(MDKEY);localStorage.removeItem(DRKEY)}catch(e){}return _cm.apply(this,arguments)}}
-function restoreModal(){try{const m=JSON.parse(localStorage.getItem(MDKEY)||'null');if(!m||!A[m.act])return;A[m.act](m.d);const d=JSON.parse(localStorage.getItem(DRKEY)||'{}');Object.entries(d).forEach(([id,v])=>{const el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v});toast('Picked up where you left off')}catch(e){}}
-/* optional server copy (Vercel function /api/slabstone). Works silently without it. */
-function syncChip(){let c=$('#syncchip');if(!c){c=document.createElement('div');c.id='syncchip';c.style.cssText='position:fixed;right:10px;bottom:8px;font:11px system-ui;background:#fff;border:1px solid #d6d3d1;border-radius:99px;padding:2px 10px;z-index:50;color:#57534e';document.body.appendChild(c)}
- c.textContent={cloud:'☁ Saved to server',local:'💾 Saved on this device',busy:'☁ Saving…',err:'⚠ Server unreachable — saved on this device'}[srv.state]||'';c.title=srv.state==='local'?'Server saving is not set up yet — your work is kept in this browser.':''}
-const skey=()=>{try{return localStorage.getItem('slabstone-key')||''}catch(e){return''}};
-function queuePush(){if(!srv.ok)return;clearTimeout(_pushT);srv.state='busy';syncChip();_pushT=setTimeout(push,1500)}
-async function push(){try{const body=JSON.stringify({ts:S._ts,data:JSON.stringify(S)});const r=await fetch(API,{method:'PUT',headers:{'content-type':'application/json','x-slabstone-key':skey()},body});if(r.status===401){srv.state='err';const k=prompt('Slabstone server password');if(k){localStorage.setItem('slabstone-key',k);return push()}}else if(!r.ok)throw 0;else{srv.ts=S._ts;srv.state='cloud'}}catch(e){srv.state='err'}syncChip()}
-async function pull(first){try{const r=await fetch(API,{cache:'no-store',headers:{'x-slabstone-key':skey()}});if(r.status===404||r.status===405||r.status===501){srv.ok=false;srv.state='local';syncChip();return}
-  if(r.status===401){srv.ok=true;srv.state='err';syncChip();const k=prompt('Slabstone server password');if(k){localStorage.setItem('slabstone-key',k);return pull(first)}return}
-  if(!r.ok)throw 0;const j=await r.json();srv.ok=true;if(srv.state!=='busy')srv.state='cloud';
-  if(j&&j.data&&j.ts>(S._ts||0)&&!_dirty){const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);if(first||!typing){const role=S.role;S=JSON.parse(j.data);fillDefaults();S.role=role;S._ts=j.ts;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}srv.ts=j.ts;render();if(!first)toast('Updated with changes from another device')}}
-  else if(!j||!j.data||(S._ts||0)>j.ts){_dirty=true;flush()}
- }catch(e){if(srv.ok){srv.state='err'}}syncChip()}
-setInterval(()=>{if(srv.ok&&!document.hidden)pull(false)},20000);
-/* ====== WINDOW ONE: department / person rail ====== */
-const RICON={sales1:'🧑‍💼',sales2:'🧑‍💼',sales3:'🧑‍💼',bookkeeper:'🧾',receiver:'📥',templator:'📐',programmer:'💻',operator:'🪚',polisher:'✨',installer:'🚚',salesmgr:'📈',shopmgr:'🏭',manager:'👑'};
-function tasksFor(r){const o=S.role;S.role=r;try{return myTasks().filter(t=>t.lvl!=='info').length}catch(e){return 0}finally{S.role=o}}
-function deptRail(){return `<nav class="dept"><div class="dh">Who’s working?</div>${ROLES.map(r=>{const c=tasksFor(r.id);return `<button class="drole ${r.id===S.role?'on':''}" data-act="setRole" data-r="${r.id}"><span class="ic">${RICON[r.id]||'👤'}</span><span class="dn">${esc(r.n.replace(' (sees everything)','').replace(' (slab scan-in)',''))}</span>${c?`<i class="ct">${c}</i>`:''}</button>`}).join('')}</nav>`}
-A.setRole=d=>{S.role=d.r;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()};
-{const st=document.createElement('style');st.textContent=`.app4{display:grid;grid-template-columns:176px minmax(0,1fr)}.dept{background:#1c1917;color:#e7e5e4;overflow:auto;height:calc(100vh - var(--hh,58px));padding:10px 8px;display:flex;flex-direction:column;gap:4px}.dept .dh{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e;padding:4px 8px 6px}.drole{position:relative;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;text-align:left;padding:8px 10px;border-radius:10px;font:600 13px system-ui;cursor:pointer}.drole:hover{background:#292524}.drole.on{background:var(--acc);color:#fff}.drole .ic{font-size:16px}.drole .ct{margin-left:auto;background:#fde4d6;color:#9a3412;font-style:normal;font-size:10px;font-weight:800;border-radius:99px;padding:0 6px}header select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}header label.small{font-size:0}@media(max-width:900px){.app4{display:block}.dept{height:auto;flex-direction:row;overflow-x:auto}.drole{white-space:nowrap}}`;document.head.appendChild(st)}
-{const _r=render;render=function(){_r();const sh=$('#app .shell');if(sh&&!$('#app .app4')){const w=document.createElement('div');w.className='app4';sh.parentNode.insertBefore(w,sh);w.innerHTML=deptRail();w.appendChild(sh)}}}
-/* ============ event wiring ============ */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
-const ROOT=()=>({S,q:U.page==='quotes'?getQuote(U.id):null,j:U.page!=='quotes'?getJob(U.id):null});
-function setPath(el){
- const segs=el.dataset.f.split('.'),root=ROOT()[segs[0]];if(!root)return false;let o=root;
- for(let i=1;i<segs.length-1;i++){if(o[segs[i]]==null)o[segs[i]]={};o=o[segs[i]]}
- const key=segs[segs.length-1];let v;
- if(el.type==='checkbox')v=el.checked;else if(el.type==='radio'){if(!el.checked)return false;v=el.value}else if(el.type==='number'||el.dataset.num)v=num(el.value);else v=el.value;
- o[key]=v;if(segs[0]==='q'){root.updated=Date.now();if(segs[1]==='customer')sibs(root).forEach(x=>{if(x!==root)x.customer[key]=v})}return true;
-}
-function onField(e){const el=e.target.closest('[data-f]');if(!el)return;if(!setPath(el))return;save();
- if(e.type==='change'&&el.dataset.re){const y=scrollY;render();scrollTo(0,y)}else refreshLive()}
-document.addEventListener('input',onField);document.addEventListener('change',onField);
-document.addEventListener('change',e=>{
- const el=e.target;
- if(el.dataset.ch==='role'){S.role=el.value;save();U.id=null;U.page=role().nav[0];if(S.role==='receiver')U.tab='recv';render()}
- else if(el.dataset.ch==='sfilter'){U.sf=el.value;slabPickerModal();const i=$('#sf');i.focus();i.setSelectionRange(99,99)}
- else if(el.dataset.ch==='msf'){U.msf=el.value;render()}
- else if(el.dataset.ch==='sfilter2'){U.sf2=el.value;render();const i=$('[data-ch=sfilter2]');i.focus();i.setSelectionRange(99,99)}
- else if(el.dataset.ch==='depCalc'){const q=getQuote(U.id),p=num(el.value);$('#damt').textContent=money(qTotal(q)*p/100);$('#dmsg').textContent=depText(q,p)}
- else if(el.dataset.photo){const kind=el.dataset.photo,files=[...el.files];Promise.all(files.map(readPhoto)).then(srcs=>{const j=getJob(U.id);srcs=srcs.filter(Boolean);
-  if(kind==='tpl')srcs.forEach(s=>j.photos.push({id:uid(),src:s,t:Date.now()}));else if(kind==='inst'){j.inst=j.inst||{got:{},taken:{},pieces:{},photos:[],notes:''};srcs.forEach(s=>j.inst.photos.push({id:uid(),src:s,t:Date.now()}))}else if(kind.startsWith('rem:')&&srcs[0])cs(j,kind.slice(4)).photo=srcs[0];
-  save();const y=scrollY;render();scrollTo(0,y)})}
-});
-
-load();render();restoreModal();pull(true);
-</script>
-</body>
-</html>
+ return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><span class="small mu[Truncated]
