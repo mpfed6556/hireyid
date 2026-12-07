@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slabstone – Shop Floor</title>
+<style>
+:root{--ink:#1c1917;--mut:#78716c;--bg:#f5f1ea;--card:#fff;--line:#e4ddd0;--acc:#c2410c;--acc2:#7c2d12;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.brand{font-weight:800;letter-spacing:.18em;font-size:18px}.brand small{display:block;font-weight:500;letter-spacing:.05em;color:#a8a29e;font-size:11px}
+header select{background:#292524;color:#fff;border:1px solid #57534e;border-radius:8px;padding:7px 10px;font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+nav button{background:transparent;color:#d6d3d1;border:0;padding:8px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}
+main{max-width:1250px;margin:0 auto;padding:18px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row.sb{justify-content:space-between}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+label.f{display:block;font-size:12px;color:var(--mut);font-weight:600}
+input,select,textarea{font:inherit;border:1px solid #d6cfc2;border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+input[type=checkbox],input[type=radio]{width:auto}
+textarea{min-height:70px;resize:vertical}
+input:disabled,select:disabled,textarea:disabled{background:#f3efe8;color:#78716c}
+.btn{border:1px solid #d6cfc2;background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:#faf7f2}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{background:var(--acc2)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.danger{color:var(--bad)}.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:#e7e5e4;color:#44403c}
+.b-draft{background:#e7e5e4}.b-sent{background:#dbeafe;color:#1d4ed8}.b-deposit_requested{background:#fef3c7;color:#92400e}.b-deposit_paid{background:#dcfce7;color:#166534}.b-job{background:#ede9fe;color:#6d28d9}
+.b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;cursor:pointer}
+.item:hover{border-color:var(--acc)}.item.dim{opacity:.6}
+.muted{color:var(--mut)}.small{font-size:12px}.big{font-size:22px;font-weight:800}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--line)}td{padding:6px 8px;border-bottom:1px solid #f0ebe1;vertical-align:middle}
+td input,td select{padding:5px 7px}
+.steps{display:inline-flex;gap:4px;align-items:center;font-size:12px}.steps i{font-style:normal;padding:2px 8px;border-radius:99px;background:#e7e5e4;color:#78716c}.steps i.d{background:#16a34a;color:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #f0ebe1}.chk input{margin-top:4px;width:18px;height:18px}.chk.done span{text-decoration:line-through;color:var(--mut)}
+.bar{height:8px;background:#e7e5e4;border-radius:9px;overflow:hidden}.bar>div{height:100%;background:var(--ok)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.photos .ph{position:relative}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.photos .ph button{position:absolute;top:4px;right:4px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;font-weight:600}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(28,25,23,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+.mdl{background:#fff;border-radius:14px;width:min(720px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}.mdl.wide{width:min(1100px,100%)}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-size:17px}.mh .x{border:0;background:none;font-size:18px;cursor:pointer}
+.mb{padding:16px 18px}.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;max-height:340px;overflow:auto}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;z-index:90;display:none}
+/* sketcher */
+.sk{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.skbar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#faf7f2;border-bottom:1px solid var(--line);align-items:center}
+.skbar .tb{border:1px solid #d6cfc2;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:600}.skbar .tb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.skbar .sp{flex:1}.skbar .chip{border:2px solid var(--c);background:#fff;border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}.skbar .chip.on{background:var(--c);color:#fff}
+.skbar .brk{flex-basis:100%;height:0}
+.skmain{display:grid;grid-template-columns:minmax(0,1fr) 270px}
+@media(max-width:860px){.skmain{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+.skmain svg{width:100%;aspect-ratio:5/3;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}
+.skinsp{border-left:1px solid var(--line);padding:10px;font-size:13px;background:#fff;max-height:560px;overflow:auto}
+.skinsp .r{display:flex;gap:6px;align-items:center;margin:5px 0}.skinsp .r>span{min-width:62px;color:var(--mut);font-size:12px}.skinsp input,.skinsp select{padding:4px 6px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* labels */
+#print{position:fixed;inset:0;background:#fff;z-index:80;overflow:auto;padding:16px}
+.lbls{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.lbl{border:2px solid #000;border-radius:6px;padding:8px;break-inside:avoid;background:#fff}.lbl .lh{display:flex;justify-content:space-between;align-items:center}.lbl .num{font-size:34px;font-weight:900}
+.lbl svg{width:100%;height:120px;background:#fafafa;border:1px solid #ddd;margin:4px 0}
+@media print{body>*:not(#print){display:none!important}#print .noprint{display:none}#print{position:static;padding:0}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="modal"></div><div id="print" style="display:none"></div><div id="toast"></div>
+<script>
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=n=>{const r=Math.round(n*10)/10;return Number.isInteger(r)?String(r):r.toFixed(1)};
+const money=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const dt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const num=v=>parseFloat(v)||0;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2800)}
+
+/* ============ constants ============ */
+const EDGE={polished:{n:'Polished',c:'#2563eb'},miter:{n:'Mitered',c:'#dc2626'},wall:{n:'Wall / unfinished',c:'#6b7280'},splash:{n:'Backsplash',c:'#16a34a'},waterfall:{n:'Waterfall',c:'#9333ea'},bullnose:{n:'Bullnose / ogee',c:'#f59e0b'},seam:{n:'Seam',c:'#0891b2'}};
+const CUT={sink:{n:'Sink',w:30,h:18,c:'#0ea5e9'},cooktop:{n:'Cooktop',w:30,h:21,c:'#f97316'},garbage:{n:'Garbage',w:12,h:12,c:'#84cc16'},faucet:{n:'Faucet hole',w:1.5,h:1.5,c:'#a855f7',round:1},outlet:{n:'Outlet',w:4,h:3,c:'#eab308'},other:{n:'Other cutout',w:12,h:12,c:'#64748b'}};
+const ROLES=[
+ {id:'sales1',n:'Salesman 1',nav:['quotes','inv']},{id:'sales2',n:'Salesman 2',nav:['quotes','inv']},{id:'sales3',n:'Salesman 3',nav:['quotes','inv']},
+ {id:'templator',n:'Templator',nav:['tpl','inv']},{id:'programmer',n:'Programmer',nav:['prog','inv']},{id:'operator',n:'Table operator',nav:['cut','inv']},
+ {id:'manager',n:'Manager (sees everything)',nav:['quotes','tpl','prog','cut','inv']}];
+const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',inv:'Inventory & Receiving'};
+const QSTAT={draft:'Draft',sent:'Quote sent',deposit_requested:'Deposit requested',deposit_paid:'Deposit received',job:'Sent to templating'};
+
+/* ============ state ============ */
+const KEY='slabstone-v1';
+let S,U={page:'quotes',id:null,tab:'slabs',cmp:0,mem:false};
+function seed(){
+ const sl=(id,mat,type,w,h,th,status,loc)=>({id,mat,type,w,h,th,status,loc,rem:false,res:null,photo:null,qid:null});
+ return {seq:{q:1040,s:1010,r:1},role:'sales1',
+  slabs:[sl('SL-1001','Calacatta Gold','Quartz',126,63,'3cm','in_stock','Rack A-3'),sl('SL-1002','Calacatta Gold','Quartz',126,63,'3cm','in_stock','Rack A-3'),
+   sl('SL-1003','Black Galaxy','Granite',118,66,'3cm','in_stock','Rack B-1'),sl('SL-1004','Taj Mahal','Quartzite',128,72,'3cm','in_stock','Rack C-2'),
+   sl('SL-1005','Arctic White','Quartz',126,63,'2cm','in_stock','Rack A-1'),sl('SL-1006','Fantasy Brown','Marble',120,68,'3cm','arrived','Dock'),sl('SL-1007','Nero Marquina','Marble',120,64,'3cm','ordered','')],
+  price:[{id:uid(),name:'Granite – Level 1',cat:'Granite',unit:'sqft',price:55},{id:uid(),name:'Granite – Level 2',cat:'Granite',unit:'sqft',price:68},{id:uid(),name:'Quartz – Standard',cat:'Quartz',unit:'sqft',price:72},
+   {id:uid(),name:'Quartz – Premium',cat:'Quartz',unit:'sqft',price:89},{id:uid(),name:'Quartzite',cat:'Quartzite',unit:'sqft',price:105},{id:uid(),name:'Marble',cat:'Marble',unit:'sqft',price:98},
+   {id:uid(),name:'Undermount sink cutout',cat:'Fabrication',unit:'each',price:175},{id:uid(),name:'Cooktop cutout',cat:'Fabrication',unit:'each',price:125},{id:uid(),name:'Mitered edge',cat:'Fabrication',unit:'lf',price:28},
+   {id:uid(),name:'Waterfall edge',cat:'Fabrication',unit:'lf',price:60},{id:uid(),name:'Ogee / bullnose edge',cat:'Fabrication',unit:'lf',price:22},{id:uid(),name:'Installation',cat:'Service',unit:'sqft',price:15}],
+  quotes:[],jobs:[],outbox:[]};
+}
+function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):seed();S.outbox=S.outbox||[]}catch(e){S=seed();U.mem=true}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Browser storage is full — delete some photos.')}}
+const role=()=>ROLES.find(r=>r.id===S.role);
+const getQuote=id=>S.quotes.find(q=>q.id===id), getJob=id=>S.jobs.find(j=>j.id===id), slabOf=id=>S.slabs.find(s=>s.id===id);
+const ownerName=id=>(ROLES.find(r=>r.id===id)||{}).n||id;
+
+/* ============ geometry ============ */
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const snap=v=>Math.round(v*2)/2;
+function bbox(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
+function area(pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2}
+function centroid(pts){const n=pts.length;return[pts.reduce((a,p)=>a+p[0],0)/n,pts.reduce((a,p)=>a+p[1],0)/n]}
+function pieceList(sk){return [...sk.pieces].sort((a,b)=>{const A=bbox(a.pts),B=bbox(b.pts);return A.x-B.x||A.y-B.y})}
+function dimsOf(p){const b=bbox(p.pts);return fmt(b.w)+'" × '+fmt(b.h)+'"'+(p.rect?'':' (shaped)')}
+function sqft(sk){return sk.pieces.reduce((a,p)=>a+area(p.pts),0)/144}
+function edgeTotals(sk){const t={};sk.pieces.forEach(p=>p.pts.forEach((a,i)=>{const k=p.edges[i]||'polished';t[k]=(t[k]||0)+dist(a,p.pts[(i+1)%p.pts.length])}));return t}
+function nextName(sk){const n=sk.pieces.length;return String.fromCharCode(65+n%26)+(n>=26?Math.floor(n/26):'')}
+const emptySketch=()=>({pieces:[],cutouts:[]});
+function newRect(sk,x,y,w,h,edges){return{id:uid(),name:nextName(sk),rect:true,pts:[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],edges:edges||['polished','polished','polished','polished']}}
+
+/* ============ sketch drawing (shared by editor, static views, labels) ============ */
+function drawSketch(sk,fs,sel){
+ let h='';
+ for(const p of sk.pieces)h+=`<polygon data-k="piece" data-id="${p.id}" points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="${p.id===sel?'#f3d9b1':'#e9e2d6'}"/>`;
+ for(const c of sk.cutouts){const T=CUT[c.type]||CUT.other,s=c.id===sel;
+  const shape=T.round?`<circle cx="${c.x+c.w/2}" cy="${c.y+c.h/2}" r="${Math.max(c.w,c.h)/2}" fill="${T.c}66" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`
+   :`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="1.5" fill="${T.c}44" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`;
+  h+=`<g data-k="cut" data-id="${c.id}" style="cursor:move">${shape}${T.round?'':`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+fs*.3}" font-size="${fs*.8}" text-anchor="middle" fill="#292524" pointer-events="none">${T.n}${c.w>=14?` ${fmt(c.w)}×${fmt(c.h)}`:''}</text>`}</g>`}
+ for(const p of sk.pieces){const n=p.pts.length,cn=centroid(p.pts);
+  for(let i=0;i<n;i++){const a=p.pts[i],b=p.pts[(i+1)%n],t=p.edges[i]||'polished',E=EDGE[t]||EDGE.polished;
+   h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${E.c}" stroke-width="${p.id===sel?6:4}" stroke-linecap="round" vector-effect="non-scaling-stroke" ${t==='wall'?'stroke-dasharray="7 5"':''} pointer-events="none"/>`;
+   h+=`<line data-k="edge" data-id="${p.id}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
+   const L=dist(a,b);if(L>=fs*2){let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;if(nx*(mx-cn[0])+ny*(my-cn[1])<0){nx=-nx;ny=-ny}
+    h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fmt(L)}"</text>`}}
+  h+=`<text x="${cn[0]}" y="${cn[1]-fs*.2}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#57534e" pointer-events="none">${esc(p.name)}</text><text x="${cn[0]}" y="${cn[1]+fs*.9}" font-size="${fs*.75}" text-anchor="middle" fill="#78716c" pointer-events="none">${fmt(area(p.pts)/144)} sf</text>`;
+  if(p.id===sel)p.pts.forEach((q,i)=>h+=`<circle data-k="vtx" data-id="${p.id}" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${fs*.5}" fill="#fff" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`)}
+ return h;
+}
+function svgFull(sk,minFs){
+ const pts=[];sk.pieces.forEach(p=>pts.push(...p.pts));sk.cutouts.forEach(c=>pts.push([c.x,c.y],[c.x+c.w,c.y+c.h]));
+ if(!pts.length)return '<div class="muted small">No drawing.</div>';
+ const b=bbox(pts),pad=Math.max(b.w,b.h)*.1+6,fs=Math.max(Math.max(b.w,b.h)/40,minFs||0);
+ return `<svg viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}" style="width:100%;max-height:420px;background:#fdfcf9;border:1px solid var(--line);border-radius:10px">${drawSketch(sk,fs,null)}</svg>`;
+}
+function miniPiece(p,cutouts){
+ const b=bbox(p.pts),cs=cutouts.filter(c=>c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h);
+ const pad=Math.max(b.w,b.h)*.12+4,fs=Math.max(b.w,b.h)/20;
+ return `<svg viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}">${drawSketch({pieces:[{...p,name:''}],cutouts:cs},fs,null)}</svg>`;
+}
+
+/* ============ Sketcher component ============ */
+function Sketcher(host,sk,o){
+ o={ro:false,tools:['select','rect','poly','edge','cut','pan'],split:false,onChange(){},...o};
+ const T={select:'↖ Select',rect:'▭ Rectangle',poly:'⬡ Shape',edge:'🖍 Edges',cut:'⬚ Cutouts',pan:'✥ Pan'};
+ const st={tool:o.ro?'pan':(o.tools.includes('select')?'select':o.tools[0]),edge:'polished',cut:'sink',sel:null,draft:[],cur:null,vb:{x:-10,y:-10,w:200,h:120},ortho:true,drag:null};
+ host.innerHTML=`<div class="sk"><div class="skbar"></div><div class="skmain"><svg tabindex="0"><defs><pattern id="g1" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#e9e3d7" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern><pattern id="g2" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#d6cdbb" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern></defs><g class="gg"></g></svg><div class="skinsp"></div></div></div>`;
+ const bar=$('.skbar',host),svg=$('svg',host),g=$('.gg',host),insp=$('.skinsp',host);
+ const selP=()=>sk.pieces.find(p=>p.id===st.sel),selC=()=>sk.cutouts.find(c=>c.id===st.sel);
+ function fit(){const pts=[];sk.pieces.forEach(p=>pts.push(...p.pts));sk.cutouts.forEach(c=>pts.push([c.x,c.y],[c.x+c.w,c.y+c.h]));
+  let b=pts.length?bbox(pts):{x:0,y:0,w:120,h:60};const w=Math.max(b.w+24,(b.h+24)*5/3,60),h=w*3/5;st.vb={x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
+ fit();
+ const changed=()=>{o.onChange(sk)};
+ function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
+ function ortho(q){const d=st.draft;if(d.length&&st.ortho){const l=d[d.length-1];return Math.abs(q[0]-l[0])>=Math.abs(q[1]-l[1])?[q[0],l[1]]:[l[0],q[1]]}return q}
+ function closeDraft(){if(st.draft.length>=3){const p={id:uid(),name:nextName(sk),rect:false,pts:st.draft.map(q=>[...q]),edges:st.draft.map(()=>'polished')};sk.pieces.push(p);st.sel=p.id;st.tool='select';changed()}st.draft=[];st.cur=null;all()}
+ function barHTML(){
+  let h='';
+  if(!o.ro)h+=o.tools.map(t=>`<button class="tb ${st.tool===t?'on':''}" data-sa="tool" data-v="${t}">${T[t]}</button>`).join('');
+  h+=`<span class="sp"></span><button class="tb" data-sa="zin">＋</button><button class="tb" data-sa="zout">－</button><button class="tb" data-sa="fit">Fit</button>`;
+  if(!o.ro&&st.tool==='edge')h+=`<span class="brk"></span><span class="small muted">Pick a type, then click edges:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${st.edge===k?'on':''}" style="--c:${e.c}" data-sa="edge" data-v="${k}">${e.n}</button>`).join('');
+  if(!o.ro&&st.tool==='cut')h+=`<span class="brk"></span><span class="small muted">Pick a cutout, then click the drawing:</span>`+Object.entries(CUT).map(([k,e])=>`<button class="chip ${st.cut===k?'on':''}" style="--c:${e.c}" data-sa="cut" data-v="${k}">${e.n}</button>`).join('');
+  if(!o.ro&&st.tool==='poly')h+=`<span class="brk"></span><label class="small"><input type="checkbox" data-sa="ortho" ${st.ortho?'checked':''}> Square corners</label><span class="small muted">Click each corner; click the first point (or Close) to finish.</span>`+(st.draft.length?`<button class="tb" data-sa="close">Close shape</button><button class="tb" data-sa="undo">Undo point</button><button class="tb" data-sa="cancel">Cancel</button>`:'');
+  if(!o.ro&&st.tool==='rect')h+=`<span class="brk"></span><span class="small muted">Drag on the drawing to make a piece. Grid = 1 ft.</span>`;
+  bar.innerHTML=h}
+ function inspHTML(){
+  const p=selP(),c=selC();
+  if(p){const b=bbox(p.pts);let h=`<b>Piece</b><div class="r"><span>Name</span><input data-sv="pname" value="${esc(p.name)}" ${o.ro?'disabled':''}></div>`;
+   if(p.rect)h+=`<div class="r"><span>Width</span><input type="number" step=".5" data-sv="pw" value="${fmt(b.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".5" data-sv="ph" value="${fmt(b.h)}" ${o.ro?'disabled':''}>"</div>`;
+   else h+=`<div class="small muted">Shaped piece · drag the corner dots to reshape.</div>`;
+   h+=`<div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
+   p.pts.forEach((a,i)=>{const t=p.edges[i]||'polished';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
+   if(!o.ro){h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="rot">⟳ Rotate</button><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>`;
+    if(o.split&&p.rect)h+=`<h3>Split into pieces</h3><div class="r"><span>Pieces</span><input type="number" id="splitN" min="2" max="12" value="2"></div><div class="r"><span>Cut</span><select id="splitAx"><option value="v">Vertical seams (side by side)</option><option value="h">Horizontal seams (stacked)</option></select></div><button class="btn sm pri" data-sa="split">Split</button>`}
+   return h}
+  if(c){const T0=CUT[c.type];return`<b>Cutout</b><div class="r"><span>Type</span><select data-sv="ctype" ${o.ro?'disabled':''}>${Object.entries(CUT).map(([k,e])=>`<option value="${k}" ${k===c.type?'selected':''}>${e.n}</option>`).join('')}</select></div>
+   <div class="r"><span>Width</span><input type="number" step=".5" data-sv="cw" value="${fmt(c.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".5" data-sv="ch" value="${fmt(c.h)}" ${o.ro?'disabled':''}>"</div>
+   <div class="r"><span>Note</span><input data-sv="cnote" value="${esc(c.note||'')}" placeholder="model, e.g. Kohler K-5871" ${o.ro?'disabled':''}></div>
+   ${o.ro?'':'<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>'}`}
+  const lf=edgeTotals(sk);let h=`<b>Summary</b><div class="r"><span>Pieces</span>${sk.pieces.length}</div><div class="r"><span>Area</span>${fmt(sqft(sk))} sq ft</div>`;
+  const cc={};sk.cutouts.forEach(c=>cc[c.type]=(cc[c.type]||0)+1);
+  h+=`<div class="r"><span>Cutouts</span>${Object.entries(cc).map(([k,v])=>v+' '+CUT[k].n.toLowerCase()).join(', ')||'none'}</div><h3>Edge key / lineal ft</h3>`;
+  h+=Object.entries(EDGE).map(([k,e])=>`<div class="r"><span style="min-width:130px"><i class="dot" style="background:${e.c}"></i>${e.n}</span>${lf[k]?fmt(lf[k]/12)+' ft':'<span class="muted">–</span>'}</div>`).join('');
+  return h+(o.ro?'':'<p class="small muted">Tip: use ▭ Rectangle or ⬡ Shape to draw pieces, 🖍 Edges to color each side, ⬚ Cutouts to place sinks and cooktops.</p>')}
+ function all(){bar.innerHTML='';barHTML();insp.innerHTML=inspHTML();draw()}
+ function draw(){
+  const v=st.vb,fs=v.w/55;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
+  let h=`<rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#g1)"/><rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#g2)"/>`;
+  h+=drawSketch(sk,fs,st.sel);
+  if(st.drag&&st.drag.kind==='rect'){const a=st.drag.a,b=st.drag.b;h+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" fill="#c2410c22" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fmt(Math.abs(a[0]-b[0]))}" × ${fmt(Math.abs(a[1]-b[1]))}"</text>`}
+  if(st.draft.length){const d=st.draft,cur=st.cur&&ortho(st.cur);const pl=d.concat(cur?[cur]:[]);h+=`<polyline points="${pl.map(q=>q.join(',')).join(' ')}" fill="#c2410c18" stroke="#c2410c" stroke-width="3" vector-effect="non-scaling-stroke"/>`+d.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${fs*.45}" fill="${i?'#c2410c':'#16a34a'}"/>`).join('');
+   if(cur)h+=`<text x="${(d[d.length-1][0]+cur[0])/2}" y="${(d[d.length-1][1]+cur[1])/2-fs*.6}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fmt(dist(d[d.length-1],cur))}"</text>`}
+  g.innerHTML=h}
+ /* pointer handling */
+ svg.addEventListener('pointerdown',e=>{
+  const tgt=e.target.closest('[data-k]'),k=tgt&&tgt.dataset.k,id=tgt&&tgt.dataset.id,p=pt(e),sp=[snap(p[0]),snap(p[1])];svg.focus();
+  if(o.ro&&st.tool!=='pan')return;
+  if(st.tool==='pan'||e.button===1){st.drag={kind:'pan',sx:e.clientX,sy:e.clientY,v0:{...st.vb}};svg.setPointerCapture(e.pointerId);return}
+  if(st.tool==='select'){
+   if(k==='vtx'){st.drag={kind:'vtx',id,i:+tgt.dataset.i}}
+   else if(k==='cut'){st.sel=id;const c=sk.cutouts.find(c=>c.id===id);st.drag={kind:'cut',id,s:sp,o:{x:c.x,y:c.y}};all()}
+   else if(k==='piece'||k==='edge'){st.sel=id;const pc=selP(),b=bbox(pc.pts);st.drag={kind:'piece',id,s:sp,o:pc.pts.map(q=>[...q]),cs:sk.cutouts.filter(c=>c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h).map(c=>({id:c.id,x:c.x,y:c.y}))};all()}
+   else{st.sel=null;all();st.drag={kind:'pan',sx:e.clientX,sy:e.clientY,v0:{...st.vb}}}
+   svg.setPointerCapture(e.pointerId)}
+  else if(st.tool==='rect'){st.drag={kind:'rect',a:sp,b:sp};svg.setPointerCapture(e.pointerId)}
+  else if(st.tool==='poly'){
+   if(st.draft.length>=3&&dist(sp,st.draft[0])<=st.vb.w/45)return closeDraft();
+   const q=ortho(sp);if(!st.draft.length||dist(q,st.draft[st.draft.length-1])>=.5)st.draft.push(q);all()}
+  else if(st.tool==='edge'){if(k==='edge'){const pc=sk.pieces.find(x=>x.id===id);pc.edges[+tgt.dataset.i]=st.edge;changed();all()}}
+  else if(st.tool==='cut'){const T0=CUT[st.cut],c={id:uid(),type:st.cut,x:snap(p[0]-T0.w/2),y:snap(p[1]-T0.h/2),w:T0.w,h:T0.h};sk.cutouts.push(c);st.sel=c.id;st.tool='select';changed();all()}
+ });
+ svg.addEventListener('pointermove',e=>{
+  const p=pt(e),sp=[snap(p[0]),snap(p[1])],d=st.drag;
+  if(st.tool==='poly'&&st.draft.length){st.cur=sp;draw();return}
+  if(!d)return;
+  if(d.kind==='pan'){const sc=d.v0.w/svg.clientWidth;st.vb={...d.v0,x:d.v0.x-(e.clientX-d.sx)*sc,y:d.v0.y-(e.clientY-d.sy)*sc};draw()}
+  else if(d.kind==='rect'){d.b=sp;draw()}
+  else if(d.kind==='piece'){const dx=sp[0]-d.s[0],dy=sp[1]-d.s[1],pc=selP();pc.pts=d.o.map(q=>[q[0]+dx,q[1]+dy]);d.cs.forEach(cc=>{const c=sk.cutouts.find(x=>x.id===cc.id);c.x=cc.x+dx;c.y=cc.y+dy});d.moved=1;draw()}
+  else if(d.kind==='cut'){const c=sk.cutouts.find(x=>x.id===d.id);c.x=d.o.x+sp[0]-d.s[0];c.y=d.o.y+sp[1]-d.s[1];d.moved=1;draw()}
+  else if(d.kind==='vtx'){const pc=sk.pieces.find(x=>x.id===d.id);pc.pts[d.i]=sp;pc.rect=false;d.moved=1;draw()}
+ });
+ const up=()=>{const d=st.drag;st.drag=null;if(!d)return;
+  if(d.kind==='rect'){const w=Math.abs(d.a[0]-d.b[0]),h=Math.abs(d.a[1]-d.b[1]);if(w>=2&&h>=2){const pc=newRect(sk,Math.min(d.a[0],d.b[0]),Math.min(d.a[1],d.b[1]),w,h);sk.pieces.push(pc);st.sel=pc.id;st.tool='select';changed()}all()}
+  else if(d.moved){changed();all()}};
+ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ svg.addEventListener('dblclick',()=>{if(st.tool==='poly')closeDraft()});
+ svg.addEventListener('keydown',e=>{if(o.ro)return;if(e.key==='Delete'||e.key==='Backspace'){if(st.draft.length){st.draft.pop();all()}else act('del')}else if(e.key==='Enter'&&st.draft.length)closeDraft();else if(e.key==='Escape'){st.draft=[];st.drag=null;all()}});
+ /* toolbar + inspector actions */
+ function zoom(f){const v=st.vb,cx=v.x+v.w/2,cy=v.y+v.h/2;st.vb={x:cx-v.w*f/2,y:cy-v.h*f/2,w:v.w*f,h:v.h*f};draw()}
+ function act(a,el){
+  const p=selP(),c=selC();
+  if(a==='tool'){st.tool=el.dataset.v;st.draft=[];all()}else if(a==='edge'){st.edge=el.dataset.v;all()}else if(a==='cut'){st.cut=el.dataset.v;all()}
+  else if(a==='zin')zoom(.75);else if(a==='zout')zoom(1.33);else if(a==='fit'){fit();draw()}
+  else if(a==='ortho')st.ortho=el.checked;else if(a==='close')closeDraft();else if(a==='undo'){st.draft.pop();all()}else if(a==='cancel'){st.draft=[];all()}
+  else if(a==='del'){if(p)sk.pieces=sk.pieces.filter(x=>x!==p);else if(c)sk.cutouts=sk.cutouts.filter(x=>x!==c);else return;sk.pieces.length;st.sel=null;changed();all()}
+  else if(a==='dup'){if(p){const n={...JSON.parse(JSON.stringify(p)),id:uid(),name:nextName(sk)};n.pts=n.pts.map(q=>[q[0]+6,q[1]+6]);sk.pieces.push(n);st.sel=n.id}else if(c){const n={...c,id:uid(),x:c.x+4,y:c.y+4};sk.cutouts.push(n);st.sel=n.id}changed();all()}
+  else if(a==='rot'&&p){const b=bbox(p.pts),cx=b.x+b.w/2,cy=b.y+b.h/2;p.pts=p.pts.map(q=>[snap(cx-(q[1]-cy)),snap(cy+(q[0]-cx))]);changed();all()}
+  else if(a==='split'&&p){const n=Math.max(2,Math.min(12,parseInt($('#splitN',host).value)||2)),vert=$('#splitAx',host).value==='v',b=bbox(p.pts),e=p.edges,out=[];
+   for(let i=0;i<n;i++){let np;
+    if(vert){const x0=b.x+b.w*i/n,w=b.w/n;np=newRect({pieces:sk.pieces.concat(out)},x0,b.y,w,b.h,[e[0],i==n-1?e[1]:'seam',e[2],i==0?e[3]:'seam'])}
+    else{const y0=b.y+b.h*i/n,h=b.h/n;np=newRect({pieces:sk.pieces.concat(out)},b.x,y0,b.w,h,[i==0?e[0]:'seam',e[1],i==n-1?e[2]:'seam',e[3]])}
+    np.name=p.name+(i+1);out.push(np)}
+   sk.pieces=sk.pieces.filter(x=>x!==p).concat(out);st.sel=null;changed();all();toast('Split into '+n+' pieces')}
+ }
+ host.addEventListener('click',e=>{const el=e.target.closest('[data-sa]');if(el&&el.type!=='checkbox')act(el.dataset.sa,el)});
+ host.addEventListener('change',e=>{
+  const el=e.target;if(el.dataset.sa==='ortho')return act('ortho',el);const a=el.dataset.sv;if(!a||o.ro)return;
+  const p=selP(),c=selC(),v=num(el.value);
+  if(a==='pname'&&p)p.name=el.value;
+  else if((a==='pw'||a==='ph')&&p&&v>0){const b=bbox(p.pts),w=a==='pw'?v:b.w,h=a==='ph'?v:b.h;p.pts=[[b.x,b.y],[b.x+w,b.y],[b.x+w,b.y+h],[b.x,b.y+h]]}
+  else if(a==='etype'&&p)p.edges[+el.dataset.i]=el.value;
+  else if(a==='ctype'&&c){c.type=el.value;c.w=CUT[c.type].w;c.h=CUT[c.type].h}
+  else if(a==='cw'&&c&&v>0)c.w=v;else if(a==='ch'&&c&&v>0)c.h=v;else if(a==='cnote'&&c)c.note=el.value;
+  changed();all()});
+ all();
+ return{redraw:all};
+}
+
+/* ============ photos ============ */
+function readPhoto(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=900,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(file)})}
+const photoBtn=(kind,multi)=>`<label class="btn">📷 ${multi?'Add photos':'Take / upload photo'}<input type="file" accept="image/*" ${multi?'multiple':''} hidden data-photo="${kind}"></label>`;
+
+/* ============ modal + print ============ */
+function modal(title,body,foot,wide){$('#modal').innerHTML=`<div class="ov" data-act="closeModal" data-bg="1"><div class="mdl ${wide?'wide':''}"><div class="mh"><b>${title}</b><button class="x" data-act="closeModal">✕</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`}
+const closeModal=()=>{$('#modal').innerHTML=''};
+const steps=s=>{const n={ordered:1,arrived:2,in_stock:3,used:3}[s]||0;return `<span class="steps"><i class="${n>=1?'d':''}">Ordered</i>›<i class="${n>=2?'d':''}">Arrived</i>›<i class="${n>=3?'d':''}">Scanned in</i></span>`};
+const slabChip=s=>({ordered:'<span class="badge b-bad">On order</span>',arrived:'<span class="badge b-warn">Arrived – not scanned</span>',in_stock:'<span class="badge b-ok">In stock</span>',used:'<span class="badge">Used</span>'}[s.status]);
+
+/* ============ role / nav ============ */
+function go(page,id){U.page=page;U.id=id||null;render();scrollTo(0,0)}
+function header(){
+ const r=role();
+ return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav>${r.nav.map(n=>`<button class="${U.page===n?'on':''}" data-act="nav" data-p="${n}">${NAV[n]}</button>`).join('')}</nav>
+ <label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
+}
+function render(){
+ if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
+ const P=U.page;let m='';
+ if(P==='quotes')m=U.id?pgQuote():pgQuotes();else if(P==='tpl')m=U.id?pgTplJob():pgTplList();else if(P==='prog')m=U.id?pgProgJob():pgProgList();
+ else if(P==='cut')m=U.id?pgCutJob():pgCutList();else m=pgInv();
+ $('#app').innerHTML=header()+`<main>${m}</main>`;mountAll();refreshLive();
+}
+
+/* ---- manager queue ordering ---- */
+const STK={template:'readyAt',program:'progAt',cut:'cutAt'};
+const qkey=(j,st)=>(j.rank&&j.rank[st]!=null)?j.rank[st]:j[STK[st]];
+const isMgr=()=>S.role==='manager';
+const mvBtns=(st,list,i)=>isMgr()?`<span class="row" style="gap:4px"><button class="btn sm" title="Move up" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i>0?list[i-1].id:''}" ${i?'':'disabled'}>▲</button><button class="btn sm" title="Move down" data-act="qmove" data-st="${st}" data-id="${list[i].id}" data-o="${i<list.length-1?list[i+1].id:''}" ${i<list.length-1?'':'disabled'}>▼</button></span>`:'';
+/* ============ customer notifications (queued in outbox) ============ */
+const CH={sms:'SMS',whatsapp:'WhatsApp',email:'Email'};
+const NOTE={quote:d=>`your quote #${d.num} is on its way.`,deposit:d=>`we've requested the deposit for job #${d.num}.`,template:d=>`your job #${d.num} is confirmed and waiting for our templator to schedule a template.`,
+ templated:d=>`your template is done for job #${d.num}. Next we program the cut.`,programmed:d=>`your job #${d.num} is programmed and in line to be cut.`,done:d=>`your job #${d.num} has been cut. We'll be in touch about delivery/install.`};
+function notify(d,ev){
+ const c=d.customer,ch=c.pref||'sms',to=ch==='email'?c.email:c.phone;
+ S.outbox.push({id:uid(),t:Date.now(),num:d.num,name:c.name,ch,to:to||'(missing contact)',text:`Hi ${c.name||'there'}, this is Slabstone: ${NOTE[ev](d)}`,sent:false});
+}
+/* ============ STATION 1 — QUOTES ============ */
+const visibleQuotes=()=>S.role==='manager'?S.quotes:S.quotes.filter(q=>q.owner===S.role);
+const qTotal=q=>q.lines.reduce((a,l)=>a+num(l.qty)*num(l.price),0);
+function pgQuotes(){
+ const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all';
+ const shown=qs.filter(q=>f==='all'||q.status===f);
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${S.role==='manager'?'All salesmen':'Only your quotes are shown here'} · Station 1</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
+ ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.name||'(no customer yet)')}</b><div class="small muted">${esc(q.customer.address||'')} ${S.role==='manager'?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
+}
+function newQuote(){
+ const q={id:uid(),num:++S.seq.q,owner:S.role==='manager'?'sales1':S.role,status:'draft',created:Date.now(),updated:Date.now(),customer:{name:'',phone:'',email:'',address:'',company:'',pref:'sms'},sketch:emptySketch(),lines:[],slabs:[],notes:'',tplItems:[],dep:{pct:50,amt:0},log:[{t:Date.now(),x:'Quote started'}]};
+ S.quotes.push(q);save();return q;
+}
+const qlog=(q,x)=>{q.log.push({t:Date.now(),x});q.updated=Date.now()};
+function pgQuote(){
+ const q=getQuote(U.id);if(!q){U.id=null;return pgQuotes()}
+ const ro=q.status==='job',d=ro?'disabled':'';
+ const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div></div>${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div>`:''}).join('');
+ return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
+ <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
+ <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
+ <div class="card"><h2>Customer</h2><div class="grid">
+  <div><label class="f">Customer name</label><input data-f="q.customer.name" value="${esc(q.customer.name)}" ${d}></div><div><label class="f">Company / builder</label><input data-f="q.customer.company" value="${esc(q.customer.company)}" ${d}></div>
+  <div><label class="f">Phone</label><input type="tel" data-f="q.customer.phone" value="${esc(q.customer.phone)}" ${d}></div><div><label class="f">Email</label><input type="email" data-f="q.customer.email" value="${esc(q.customer.email)}" ${d}></div>
+  <div><label class="f">Preferred way to reach customer</label><select data-f="q.customer.pref" ${d}>${Object.entries(CH).map(([k,v])=>`<option value="${k}" ${(q.customer.pref||'sms')===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div style="grid-column:1/-1"><label class="f">Job site address</label><input data-f="q.customer.address" value="${esc(q.customer.address)}" ${d}></div></div></div>
+ <div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
+ <div class="card"><div class="row sb"><h2>Material & slabs</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickSlab">Browse inventory</button><button class="btn" data-act="orderSlab">＋ Order a new slab</button></div>`}</div>${slabRows||'<p class="muted">No slab chosen yet. Browse inventory, or order a slab — the programmer can only cut once every slab here is in stock and scanned in.</p>'}</div>
+ <div class="card"><div class="row sb"><h2>Pricing</h2>${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
+  <table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
+  ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table>
+  <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>
+ <div class="card"><h2>Notes for the templator</h2><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
+  <label class="f">General notes (sink model, overhangs, appliance specs, access…)</label><textarea data-f="q.notes" ${d}>${esc(q.notes)}</textarea>
+  <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>
+ <div class="card"><h2>History</h2>${q.log.slice().reverse().map(l=>`<div class="small"><span class="muted">${dt(l.t)}</span> · ${esc(l.x)}</div>`).join('')}</div>`;
+}
+function quoteText(q){
+ const L=q.lines.map(l=>`  • ${l.desc} — ${l.qty} ${l.unit} × ${money(num(l.price))} = ${money(num(l.qty)*num(l.price))}`).join('\n');
+ return `Hello ${q.customer.name||''},\n\nThank you for choosing Slabstone. Here is your quote #${q.num}:\n\n${L||'  (no pricing lines yet)'}\n\nTotal: ${money(qTotal(q))}\n${q.notes?'\nNotes: '+q.notes+'\n':''}\nReply to approve and we will schedule your template.\n— ${ownerName(q.owner)}, Slabstone`;
+}
+function copyBtn(id){return `<button class="btn" data-act="copyText" data-t="${id}">Copy message</button>`}
+async function copyText(txt){try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(e){toast('Select the text and copy it manually')}}
+
+/* ---- slab / price pickers ---- */
+function slabPickerModal(){
+ const f=(U.sf||'').toLowerCase(),list=S.slabs.filter(s=>s.status!=='used'&&(`${s.id} ${s.mat} ${s.type}`).toLowerCase().includes(f));
+ modal('Browse inventory',`<input id="sf" placeholder="Search material, color, ID…" value="${esc(U.sf||'')}" data-ch="sfilter"><div style="margin-top:10px">${list.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b>${s.rem?' <span class="badge">Remnant</span>':''} <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)} ${s.loc?'· '+esc(s.loc):''}</span><div>${slabChip(s)} ${s.res?`<span class="small muted">reserved ${esc(s.res)}</span>`:''}</div></div><button class="btn sm pri" data-act="addSlab" data-id="${s.id}">Add</button></div>`).join('')||'<p class="muted">No matches.</p>'}</div>`,`<button class="btn" data-act="orderSlab">＋ Order a new slab instead</button><button class="btn" data-act="closeModal">Done</button>`);
+}
+function curDoc(){return U.page==='quotes'?getQuote(U.id):getJob(U.id)}
+function pricePickerModal(){
+ const cats=[...new Set(S.price.map(p=>p.cat))];
+ modal('Price list',cats.map(c=>`<h3>${esc(c)}</h3>`+S.price.filter(p=>p.cat===c).map(p=>`<div class="item" data-act="addPrice" data-id="${p.id}"><span>${esc(p.name)}</span><b>${money(p.price)} / ${esc(p.unit)}</b></div>`).join('')).join(''),`<button class="btn" data-act="closeModal">Close</button>`);
+}
+
+/* ============ STATION 2 — TEMPLATING ============ */
+function createJob(q){
+ const j={id:uid(),num:q.num,qid:q.id,owner:q.owner,stage:'template',readyAt:Date.now(),
+  customer:JSON.parse(JSON.stringify(q.customer)),sketch:JSON.parse(JSON.stringify(q.sketch)),lines:JSON.parse(JSON.stringify(q.lines)),notes:q.notes,slabs:[...q.slabs],
+  checklist:genChecklist(q),photos:[],tplNotes:'',prog:{instr:'',slabNotes:{}},cut:{slabs:{}},log:[]};
+ S.jobs.push(j);return j;
+}
+function genChecklist(q){
+ const L=[],sk=q.sketch,lf=edgeTotals(sk);
+ L.push(`Confirm customer & site: ${q.customer.name||'?'} · ${q.customer.phone||'no phone'} · ${q.customer.address||'no address'}`);
+ const mats=q.slabs.map(slabOf).filter(Boolean);if(mats.length)L.push('Verify material / color: '+[...new Set(mats.map(s=>s.mat))].join(', '));
+ pieceList(sk).forEach(p=>L.push(`Measure piece ${p.name} — drawn as ${dimsOf(p)}`));
+ sk.cutouts.forEach(c=>L.push(`Template ${CUT[c.type].n.toLowerCase()} cutout (${fmt(c.w)}×${fmt(c.h)})${c.note?' — '+c.note:''} — confirm model & position`));
+ if(lf.miter)L.push(`Check mitered edges — ${fmt(lf.miter/12)} ft`);if(lf.wall)L.push(`Scribe / check wall edges — ${fmt(lf.wall/12)} ft`);if(lf.splash)L.push(`Check backsplash — ${fmt(lf.splash/12)} ft`);
+ if(lf.waterfall)L.push(`Check waterfall edges — ${fmt(lf.waterfall/12)} ft`);if(lf.bullnose)L.push(`Confirm special edge profile — ${fmt(lf.bullnose/12)} ft`);
+ if(q.notes)L.push('Salesman notes: '+q.notes);
+ (q.tplItems||[]).filter(Boolean).forEach(t=>L.push(t));
+ return L.map(t=>({t,done:false}));
+}
+function pgTplList(){
+ const js=S.jobs.filter(j=>j.stage==='template').sort((a,b)=>qkey(a,'template')-qkey(b,'template'));
+ return `<h1>Templating queue</h1><p class="sub">Station 2 · Oldest ready job first${isMgr()?' · manager can reorder with ▲▼':''}</p>${js.length?js.map((j,i)=>{const done=j.checklist.filter(c=>c.done).length;return `<div class="item" data-act="openJob" data-p="tpl" data-id="${j.id}"><div><b>${i===0?'▶ Next up · ':''}#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${esc(j.customer.address)} · ready ${dt(j.readyAt)} · from ${esc(ownerName(j.owner))}</div></div><div class="row">${mvBtns('template',js,i)}<div style="min-width:160px"><div class="small">${done}/${j.checklist.length} checked · ${j.photos.length} photos</div><div class="bar"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div></div></div></div>`}).join(''):'<div class="card muted">No jobs waiting for a template. Jobs appear here when a salesman marks a quote complete.</div>'}`;
+}
+function pgTplJob(){
+ const j=getJob(U.id);if(!j||j.stage!=='template'){U.id=null;return pgTplList()}
+ const done=j.checklist.filter(c=>c.done).length;
+ return `<button class="btn sm" data-act="nav" data-p="tpl">← Queue</button>
+ <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">${esc(j.customer.address)} · ${esc(j.customer.phone)} · salesman: ${esc(ownerName(j.owner))}</p></div><div class="row"><button class="btn" data-act="compare">⇆ Compare photos with salesman info</button><button class="btn pri" data-act="completeTpl">✔ Template complete → Programming</button></div></div>
+ <div class="g2"><div>
+  <div class="card"><div class="row sb"><h2>Checklist</h2><span class="muted small">${done}/${j.checklist.length}</span></div><div class="bar" style="margin-bottom:8px"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div>
+   ${j.checklist.map((c,i)=>`<label class="chk ${c.done?'done':''}"><input type="checkbox" data-f="j.checklist.${i}.done" data-re="1" ${c.done?'checked':''}><span>${esc(c.t)}</span></label>`).join('')}</div>
+  <div class="card"><div class="row sb"><h2>Template photos</h2>${photoBtn('tpl',1)}</div><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
+   <label class="f" style="margin-top:12px">Templator notes</label><textarea data-f="j.tplNotes" placeholder="Field changes, wall out of square, etc.">${esc(j.tplNotes)}</textarea></div></div>
+ <div><div class="card"><h2>Salesman’s drawing</h2><p class="small muted">You can correct dimensions after measuring on site.</p><div data-sketch="jt"></div></div>
+  <div class="card"><h2>Salesman’s info</h2>${infoBlock(j)}</div></div></div>`;
+}
+function infoBlock(j){
+ const mats=j.slabs.map(slabOf).filter(Boolean);
+ return `<div><b>Material:</b> ${mats.map(s=>esc(s.id+' '+s.mat)).join(', ')||'—'}</div><div><b>Customer:</b> ${esc(j.customer.name)} ${esc(j.customer.company?'('+j.customer.company+')':'')}</div><div><b>Contact:</b> ${esc(j.customer.phone)} ${esc(j.customer.email)}</div><div><b>Site:</b> ${esc(j.customer.address)}</div>${j.notes?`<div style="margin-top:6px"><b>Notes:</b> ${esc(j.notes)}</div>`:''}<h3>Lines</h3>${j.lines.map(l=>`<div class="small">• ${esc(l.desc)} — ${l.qty} ${esc(l.unit)}</div>`).join('')||'<span class="muted small">—</span>'}`;
+}
+
+/* ============ slab readiness (shared 3/4) ============ */
+function slabState(j){const ss=j.slabs.map(slabOf).filter(Boolean);return{ss,ready:ss.length>0&&ss.every(s=>s.status==='in_stock'||s.status==='used')}}
+
+/* ============ STATION 3 — PROGRAMMING ============ */
+function pgProgList(){
+ const js=S.jobs.filter(j=>j.stage==='program').map(j=>({j,r:slabState(j)})).sort((a,b)=>b.r.ready-a.r.ready||qkey(a.j,'program')-qkey(b.j,'program'));
+ const jl=js.map(x=>x.j),row=({j,r},i)=>`<div class="item ${r.ready?'':'dim'}" data-act="openJob" data-p="prog" data-id="${j.id}"><div><b>#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${j.sketch.pieces.length} pieces · templated ${dt(j.progAt)}</div><div style="margin-top:4px">${r.ss.map(s=>`<span class="small">${esc(s.id)} </span>${steps(s.status)}`).join('<br>')||'<span class="badge b-bad">No slab assigned</span>'}</div></div><div class="row">${mvBtns('program',jl,i)}${r.ready?'<span class="badge b-ok">Slabs in stock — ready to program</span>':'<span class="badge b-warn">Waiting on slabs</span>'}</div></div>`;
+ return `<h1>Programming queue</h1><p class="sub">Station 3 · Jobs can only be completed once every slab is ordered, arrived and scanned in</p>${js.length?js.map(row).join(''):'<div class="card muted">Nothing here yet. Jobs arrive when the templator finishes.</div>'}`;
+}
+function labelsFor(j){const ps=pieceList(j.sketch),n=ps.length;return ps.map((p,i)=>({p,k:i+1,n}))}
+function pieceTable(j){
+ const L=labelsFor(j);if(!L.length)return '<p class="muted">Draw or split pieces on the drawing above.</p>';
+ return `<table><tr><th>Label</th><th>Piece</th><th>Size</th><th>Sq ft</th><th>Edges</th></tr>${L.map(({p,k,n})=>`<tr><td><b>${k}/${n}</b></td><td>${esc(p.name)}</td><td>${dimsOf(p)}</td><td>${fmt(area(p.pts)/144)}</td><td>${[...new Set(p.edges)].map(e=>`<i class="dot" style="background:${EDGE[e].c}" title="${EDGE[e].n}"></i>`).join('')}</td></tr>`).join('')}</table>`;
+}
+function pgProgJob(){
+ const j=getJob(U.id);if(!j||j.stage!=='program'){U.id=null;return pgProgList()}
+ const r=slabState(j);
+ return `<button class="btn sm" data-act="nav" data-p="prog">← Queue</button>
+ <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
+ ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?'Every slab must be ordered, arrived and scanned in.':'No slab is assigned to this job.'}</div>`}
+ <div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
+  ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
+ <div class="card"><div class="row sb"><h2>Drawing — edit to match how it will be cut</h2><span class="muted small"><b data-live="pcount"></b> pieces</span></div><p class="small muted">Select a rectangle and use “Split into pieces” to cut it into several slabs-worth of parts. Labels renumber automatically.</p><div data-sketch="jp"></div></div>
+ <div class="card"><h2>Pieces & labels</h2><div data-live="pieces"></div></div>
+ <div class="card"><h2>Instructions for Station 4 (cutting table)</h2><textarea data-f="j.prog.instr" placeholder="Anything the table operator needs to know before the next slab…">${esc(j.prog.instr)}</textarea></div>`;
+}
+function printLabels(j){
+ const L=labelsFor(j),mats=j.slabs.map(slabOf).filter(Boolean);
+ $('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button><span class="small muted">If printing is blocked in this viewer, open the app in a normal browser tab.</span></div>
+ <div class="lbls">${L.map(({p,k,n})=>`<div class="lbl"><div class="lh"><div><b>#${j.num} · ${esc(j.customer.name)}</b><br><span class="small">${esc(mats.map(s=>s.mat).join(', '))}</span></div><div class="num">${k}/${n}</div></div>${miniPiece(p,j.sketch.cutouts)}<div><b>${esc(p.name)}</b> · ${dimsOf(p)} · ${fmt(area(p.pts)/144)} sf</div><div class="small">${[...new Set(p.edges)].map(e=>`<span style="color:${EDGE[e].c}">■</span> ${EDGE[e].n}`).join(' &nbsp; ')}</div></div>`).join('')}</div>`;
+ $('#print').style.display='block';
+}
+
+/* ============ STATION 4 — CUTTING TABLE ============ */
+function pgCutList(){
+ const js=S.jobs.filter(j=>j.stage==='cut').sort((a,b)=>qkey(a,'cut')-qkey(b,'cut'));
+ return `<h1>Cutting table queue</h1><p class="sub">Station 4 · What’s next on the table</p>${js.length?js.map((j,i)=>`<div class="item" data-act="openJob" data-p="cut" data-id="${j.id}"><div><b>${i===0?'▶ On deck · ':''}#${j.num} · ${esc(j.customer.name)}</b><div class="small muted">${j.slabs.length} slab(s) · ${j.sketch.pieces.length} pieces · ${esc(j.slabs.map(id=>(slabOf(id)||{}).mat).join(', '))}</div>${j.prog.instr?`<div class="small">📝 ${esc(j.prog.instr)}</div>`:''}</div><div class="row">${mvBtns('cut',js,i)}<span class="muted">${dt(j.cutAt)}</span></div></div>`).join(''):'<div class="card muted">Table is clear.</div>'}`;
+}
+const cs=(j,id)=>j.cut.slabs[id]||(j.cut.slabs[id]={scanned:false,labeled:false,outcome:'',note:'',photo:null,sketch:emptySketch(),done:false});
+function canFinishSlab(c){
+ if(!c.scanned)return'Scan the slab first';if(!c.labeled)return'Confirm all pieces are labeled';if(!c.outcome)return'Choose what happens to the remainder';if(!c.note.trim())return'Write what you are doing with the remainder';
+ if(c.outcome!=='garbage'){if(!c.photo)return'A photo of the remainder is required';if(!c.sketch.pieces.length)return'Sketch the remainder shape'}return''}
+function pgCutJob(){
+ const j=getJob(U.id);if(!j||j.stage!=='cut'){U.id=null;return pgCutList()}
+ const all=j.slabs.every(id=>cs(j,id).done);
+ return `<button class="btn sm" data-act="nav" data-p="cut">← Queue</button>
+ <div class="row sb" style="margin:10px 0"><div><h1>Job #${j.num} · ${esc(j.customer.name)}</h1><p class="sub" style="margin:0">${j.sketch.pieces.length} pieces to cut</p></div><button class="btn ok" data-act="finishCut" ${all?'':'disabled'}>✔ Job finished</button></div>
+ ${j.prog.instr?`<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>Programmer says:</b> ${esc(j.prog.instr)}</div>`:''}
+ <div class="card"><h2>Cut list</h2>${pieceTable(j)}</div>
+ ${j.slabs.map(id=>{const s=slabOf(id),c=cs(j,id),why=canFinishSlab(c),mine=j.prog.slabNotes[id];if(!s)return'';
+  return `<div class="card" ${c.done?'style="opacity:.7"':''}><div class="row sb"><h2>${esc(s.id)} · ${esc(s.mat)} <span class="muted small">${s.w}×${s.h} ${s.loc?'· '+esc(s.loc):''}</span></h2>${c.done?'<span class="badge b-ok">Done</span>':''}</div>
+  ${mine?`<div class="small" style="margin-bottom:8px">📝 <b>Programmer:</b> ${esc(mine)}</div>`:''}
+  <h3>1 · Scan slab onto table</h3>${c.scanned?`<span class="badge b-ok">Scanned ✔</span>`:`<div class="row"><input id="scan-${id}" placeholder="Scan or type slab ID (${esc(s.id)})" style="max-width:300px" data-enter="scanSlab" data-id="${id}"><button class="btn pri" data-act="scanSlab" data-id="${id}">Scan</button></div>`}
+  <h3>2 · Labels</h3><label class="chk" style="border:0"><input type="checkbox" data-f="j.cut.slabs.${id}.labeled" data-re="1" ${c.labeled?'checked':''} ${c.scanned?'':'disabled'}><span>I labeled all the pieces cut from this slab</span></label>
+  <h3>3 · Remainder</h3><div class="row">${[['garbage','Garbage'],['same','Use for same project'],['remnant','Remnant → inventory']].map(([v,l])=>`<label class="btn" style="${c.outcome===v?'background:var(--ink);color:#fff':''}"><input type="radio" hidden name="o-${id}" value="${v}" data-f="j.cut.slabs.${id}.outcome" data-re="1" ${c.outcome===v?'checked':''}>${l}</label>`).join('')}</div>
+  <label class="f" style="margin-top:8px">What are you doing with the remainder?</label><textarea data-f="j.cut.slabs.${id}.note">${esc(c.note)}</textarea>
+  ${c.outcome&&c.outcome!=='garbage'?`<div class="g2" style="margin-top:10px"><div><label class="f">Sketch of the remainder as it is now (required)</label><div data-sketch="rem:${id}"></div></div><div><label class="f">Photo of the remainder (required)</label><div style="margin:6px 0">${photoBtn('rem:'+id,0)}</div>${c.photo?`<img src="${c.photo}" style="max-width:100%;border-radius:10px;border:1px solid var(--line)">`:'<span class="muted small">No photo yet.</span>'}<p class="small muted">${c.outcome==='remnant'?'This remnant will be added to inventory as a new item.':'This piece will be saved and tagged to this job in inventory.'}</p></div></div>`:''}
+  ${c.done?'':`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="finishSlab" data-id="${id}" ${why?'disabled':''}>Done with this slab</button><span class="small muted">${why}</span></div>`}</div>`}).join('')}`;
+}
+
+/* ============ INVENTORY & RECEIVING ============ */
+function pgInv(){
+ const t=U.tab,ro=S.role.startsWith('sales')||S.role==='templator'||S.role==='programmer'||S.role==='operator';
+ const tabs=[['slabs','Slabs'],['rem','Remnants'],['price','Price list'],['recv','Receiving / scan-in'],['out','Customer messages ('+S.outbox.filter(m=>!m.sent).length+')']];
+ let b='';
+ if(t==='slabs'||t==='rem'){
+  const f=(U.sf2||'').toLowerCase(),list=S.slabs.filter(s=>(t==='rem')===!!s.rem&&s.status!=='used'&&(`${s.id} ${s.mat} ${s.type}`).toLowerCase().includes(f));
+  b=`<div class="row sb" style="margin-bottom:10px"><input placeholder="Search…" style="max-width:300px" value="${esc(U.sf2||'')}" data-ch="sfilter2"><button class="btn pri" data-act="addInvSlab">＋ Add / order slab</button></div>
+  <div class="card" style="overflow:auto"><table><tr><th>ID</th><th>Material</th><th>Type</th><th>Size</th><th>Thick</th><th>Location</th><th>Status</th><th>Reserved</th>${t==='rem'?'<th>Photo</th>':''}</tr>${list.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${esc(s.mat)}</td><td>${esc(s.type)}</td><td>${s.w}×${s.h}</td><td>${esc(s.th)}</td><td>${esc(s.loc)}</td><td>${slabChip(s)}</td><td>${esc(s.res||'')}</td>${t==='rem'?`<td>${s.photo?`<img src="${s.photo}" style="width:48px;height:48px;object-fit:cover;border-radius:6px">`:''}</td>`:''}</tr>`).join('')||'<tr><td colspan="9" class="muted">Nothing found.</td></tr>'}</table></div>`;
+ }else if(t==='price'){
+  b=`<div class="card" style="overflow:auto"><table><tr><th>Item</th><th>Category</th><th>Unit</th><th>Price</th><th></th></tr>${S.price.map((p,i)=>`<tr><td><input data-f="S.price.${i}.name" value="${esc(p.name)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.cat" value="${esc(p.cat)}" ${ro?'disabled':''}></td><td><input data-f="S.price.${i}.unit" value="${esc(p.unit)}" style="width:80px" ${ro?'disabled':''}></td><td><input type="number" step=".01" data-f="S.price.${i}.price" value="${p.price}" style="width:110px" ${ro?'disabled':''}></td><td>${ro?'':`<button class="btn sm danger" data-act="rmPrice" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>${ro?'<p class="small muted">View only for your role. Switch to Manager to edit prices.</p>':'<button class="btn" style="margin-top:10px" data-act="addPriceRow">＋ Add item</button>'}</div>`;
+ }else if(t==='out'){
+  b=`<p class="small muted">Each completed step queues a message in the customer's preferred channel. Copy it, send it, then mark it sent. (Automatic sending needs a connected SMS/WhatsApp/email service — not wired up yet.)</p>`+(S.outbox.slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
+ }else{
+  const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
+  b=`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
+  <div class="card"><h2>Incoming slabs</h2>${inc.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.res?'· for '+esc(s.res):''}</span><div>${steps(s.status)}</div></div><div class="row">${s.status==='ordered'?`<button class="btn sm" data-act="slabArrived" data-id="${s.id}">Mark arrived</button>`:''}<button class="btn sm pri" data-act="slabIn" data-id="${s.id}">Scan in → stock</button></div></div>`).join('')||'<p class="muted">Nothing incoming.</p>'}</div>`;
+ }
+ return `<h1>Inventory & Receiving</h1><p class="sub">Browse stock, price lists, and receive slabs</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-act="invtab" data-k="${k}">${l}</button>`).join('')}</div>${b}`;
+}
+function addSlabModal(forDoc){
+ modal(forDoc?'Order a new slab':'Add / order slab',`<div class="grid">
+  <div><label class="f">Material / color</label><input id="ns-mat" placeholder="e.g. Calacatta Gold"></div><div><label class="f">Type</label><select id="ns-type"><option>Quartz</option><option>Granite</option><option>Quartzite</option><option>Marble</option><option>Porcelain</option><option>Other</option></select></div>
+  <div><label class="f">Width (in)</label><input id="ns-w" type="number" value="126"></div><div><label class="f">Height (in)</label><input id="ns-h" type="number" value="63"></div>
+  <div><label class="f">Thickness</label><select id="ns-th"><option>3cm</option><option>2cm</option></select></div><div><label class="f">Status</label><select id="ns-st"><option value="ordered">On order</option><option value="arrived">Arrived</option><option value="in_stock">In stock (scanned)</option></select></div>
+  <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div></div>`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
+ if(forDoc)$('#ns-st').value='ordered';
+}
+
+/* ============ mount sketchers ============ */
+function mountAll(){
+ document.querySelectorAll('[data-sketch]').forEach(el=>{
+  const k=el.dataset.sketch,q=U.page==='quotes'?getQuote(U.id):null,j=U.page!=='quotes'?getJob(U.id):null,cb=()=>{if(q)q.updated=Date.now();save();refreshLive()};
+  if(k==='q'&&q)Sketcher(el,q.sketch,{ro:q.status==='job',onChange:cb});
+  else if(k==='jt'&&j)Sketcher(el,j.sketch,{onChange:cb});
+  else if(k==='jp'&&j)Sketcher(el,j.sketch,{split:true,onChange:cb});
+  else if(k.startsWith('rem:')&&j){const c=cs(j,k.slice(4));Sketcher(el,c.sketch,{tools:['select','rect','poly','pan'],ro:c.done,onChange:cb})}
+ });
+}
+function refreshLive(){
+ const d=curDoc&&(U.id?curDoc():null);
+ document.querySelectorAll('[data-live]').forEach(el=>{
+  const k=el.dataset.live;
+  if(!d&&k!=='x')return;
+  if(k==='area')el.textContent=fmt(sqft(d.sketch));
+  else if(k==='total')el.textContent=money(qTotal(d));
+  else if(k==='lt'){const l=d.lines[+el.dataset.i];el.textContent=l?money(num(l.qty)*num(l.price)):''}
+  else if(k==='pcount')el.textContent=d.sketch.pieces.length;
+  else if(k==='pieces')el.innerHTML=pieceTable(d);
+ });
+}
+
+/* ============ actions ============ */
+const A={
+ nav:d=>go(d.p),
+ closeModal:()=>closeModal(),
+ closePrint:()=>{$('#print').style.display='none'},
+ doPrint:()=>{try{window.print()}catch(e){toast('Printing is blocked here — open in a normal browser tab.')}},
+ resetDemo:()=>modal('Reset demo data','<p>This erases all quotes, jobs, photos and inventory changes and restores the sample data.</p>','<button class="btn" data-act="closeModal">Cancel</button><button class="btn danger" data-act="doReset">Erase & reset</button>'),
+ doReset:()=>{S=seed();save();closeModal();go('quotes')},
+ /* quotes */
+ qfilter:d=>{U.qf=d.k;render()},
+ newQuote:()=>{const q=newQuote();go('quotes',q.id)},
+ openQuote:d=>go('quotes',d.id),
+ sampleQuote:()=>{const q=newQuote();q.customer={name:'Jordan Rivera',company:'',phone:'555-0134',email:'jordan@example.com',address:'42 Maple Lane'};
+  const sk=q.sketch,mk=(pts,edges,name)=>({id:uid(),name,rect:false,pts,edges});
+  sk.pieces.push(mk([[0,0],[120,0],[120,26],[26,26],[26,80],[0,80]],['wall','polished','polished','miter','polished','wall'],'A'));
+  const isl=newRect(sk,50,52,72,38,['polished','waterfall','polished','polished']);isl.name='B';sk.pieces.push(isl);
+  sk.cutouts.push({id:uid(),type:'sink',x:60,y:3,w:30,h:18,note:'Undermount double bowl'},{id:uid(),type:'cooktop',x:96,y:3,w:20,h:21},{id:uid(),type:'garbage',x:70,y:62,w:12,h:12});
+  q.slabs=['SL-1001'];q.lines=[{id:uid(),desc:'Quartz – Premium',qty:Math.round(sqft(sk)*10)/10,unit:'sqft',price:89},{id:uid(),desc:'Undermount sink cutout',qty:1,unit:'each',price:175}];q.notes='Customer wants waterfall on the island’s right side.';save();go('quotes',q.id)},
+ sendQuote:()=>{const q=getQuote(U.id);modal('Send quote',`<p class="small muted">Review the message, copy it into email/text, then mark it sent.</p><pre class="msg" id="qt">${esc(quoteText(q))}</pre>`,`${copyBtn('qt')}<button class="btn pri" data-act="markSent">Mark as sent</button>`)},
+ markSent:()=>{const q=getQuote(U.id);if(q.status==='draft')q.status='sent';qlog(q,'Quote sent to customer');notify(q,'quote');save();closeModal();render()},
+ depositReq:()=>{const q=getQuote(U.id);modal('Request deposit',`<div class="row"><div><label class="f">Deposit %</label><input id="dpct" type="number" value="${q.dep.pct}" style="width:100px" data-ch="depCalc"></div><div>Amount: <b id="damt">${money(qTotal(q)*q.dep.pct/100)}</b></div></div><pre class="msg" id="dmsg" style="margin-top:12px">${esc(depText(q,q.dep.pct))}</pre>`,`${copyBtn('dmsg')}<button class="btn pri" data-act="markDeposit">Mark deposit requested</button>`)},
+ markDeposit:()=>{const q=getQuote(U.id),p=num($('#dpct').value);q.dep={pct:p,amt:qTotal(q)*p/100};q.status='deposit_requested';qlog(q,`Deposit requested: ${money(q.dep.amt)} (${p}%)`);notify(q,'deposit');save();closeModal();render()},
+ depositRecv:()=>{const q=getQuote(U.id);q.status='deposit_paid';qlog(q,'Deposit received');save();render()},
+ transferQ:()=>modal('Send quote to another salesman',`<p>You will no longer see this quote after sending.</p><label class="f">Send to</label><select id="xfer">${ROLES.filter(r=>r.id.startsWith('sales')&&r.id!==getQuote(U.id).owner).map(r=>`<option value="${r.id}">${r.n}</option>`).join('')}</select>`,'<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="doTransfer">Send</button>'),
+ doTransfer:()=>{const q=getQuote(U.id),to=$('#xfer').value;qlog(q,`Transferred from ${ownerName(q.owner)} to ${ownerName(to)}`);q.owner=to;save();closeModal();go('quotes');toast('Sent to '+ownerName(to))},
+ completeQ:()=>{const q=getQuote(U.id),probs=[];if(!q.customer.name.trim())probs.push('customer name');if(!q.sketch.pieces.length)probs.push('a sketch with at least one piece');if(!q.slabs.length)probs.push('a slab (browse inventory or order one)');
+  modal('Mark complete → Templating',probs.length?`<p><b>Before sending to the templator, add:</b></p><ul>${probs.map(p=>`<li>${p}</li>`).join('')}</ul>`:`<p>This turns quote #${q.num} into a job and puts it in the templator’s queue. The quote will be locked.</p>`,`<button class="btn" data-act="closeModal">${probs.length?'OK':'Cancel'}</button>${probs.length?'':'<button class="btn pri" data-act="doComplete">Send to templating</button>'}`)},
+ doComplete:()=>{const q=getQuote(U.id);const j=createJob(q);notify(j,'template');q.status='job';q.jobId=j.id;qlog(q,'Marked complete — job sent to Templating');save();closeModal();render();toast('Job #'+q.num+' sent to templating')},
+ pickSlab:()=>{U.sf='';slabPickerModal()},
+ addSlab:d=>{const doc=curDoc();if(!doc.slabs.includes(d.id)){doc.slabs.push(d.id);const s=slabOf(d.id);if(!s.res)s.res='#'+doc.num;if(doc.updated!==undefined)qlog(doc,'Added slab '+d.id);save()}toast('Added '+d.id);slabPickerModal();render()},
+ rmSlab:d=>{const q=getQuote(U.id);q.slabs=q.slabs.filter(x=>x!==d.id);const s=slabOf(d.id);if(s&&s.res==='#'+q.num)s.res=null;save();render()},
+ orderSlab:()=>addSlabModal(true),
+ pickPrice:()=>pricePickerModal(),
+ addPrice:d=>{const q=getQuote(U.id),p=S.price.find(x=>x.id===d.id);q.lines.push({id:uid(),desc:p.name,qty:p.unit==='sqft'?Math.round(sqft(q.sketch)*10)/10:1,unit:p.unit,price:p.price});q.updated=Date.now();save();closeModal();render()},
+ addLine:()=>{const q=getQuote(U.id);q.lines.push({id:uid(),desc:'',qty:1,unit:'each',price:0});save();render()},
+ areaLine:()=>{const q=getQuote(U.id);q.lines.push({id:uid(),desc:'Countertop area (from sketch)',qty:Math.round(sqft(q.sketch)*10)/10,unit:'sqft',price:0});save();render()},
+ rmLine:d=>{const q=getQuote(U.id);q.lines.splice(+d.i,1);save();render()},
+ addTpl:()=>{const q=getQuote(U.id);q.tplItems.push('');save();render()},
+ rmTpl:d=>{const q=getQuote(U.id);q.tplItems.splice(+d.i,1);save();render()},
+ copyText:d=>copyText($('#'+d.t).textContent),
+ /* jobs */
+ openJob:d=>go(d.p,d.id),
+ viewPhoto:d=>{const j=getJob(U.id);modal('Photo',`<img src="${j.photos[+d.i].src}" style="width:100%;border-radius:10px">`)},
+ rmPhoto:d=>{const j=getJob(U.id);j.photos.splice(+d.i,1);save();render()},
+ compare:()=>{const j=getJob(U.id);U.cmp=0;compareModal(j)},
+ cmpPick:d=>{U.cmp=+d.i;compareModal(getJob(U.id))},
+ completeTpl:()=>{const j=getJob(U.id),left=j.checklist.filter(c=>!c.done).length;modal('Template complete?',`<p>${left?`<b>${left} checklist item(s) are still unchecked.</b> `:''}${j.photos.length?'':'<b>No template photos uploaded.</b> '}Send this job to Programming?</p>`,'<button class="btn" data-act="closeModal">Not yet</button><button class="btn pri" data-act="doTpl">Send to programming</button>')},
+ doTpl:()=>{const j=getJob(U.id);j.stage='program';j.progAt=Date.now();notify(j,'templated');save();closeModal();go('tpl');toast('Sent to programming')},
+ completeProg:()=>{const j=getJob(U.id);j.stage='cut';j.cutAt=Date.now();j.slabs.forEach(id=>cs(j,id));notify(j,'programmed');save();go('prog');toast('Sent to cutting table')},
+ printLabels:()=>printLabels(getJob(U.id)),
+ scanSlab:d=>{const j=getJob(U.id),s=slabOf(d.id),v=($('#scan-'+d.id).value||'').trim().toUpperCase();if(v===s.id.toUpperCase()){cs(j,d.id).scanned=true;save();render();toast('Slab '+s.id+' scanned ✔')}else toast(v?`Wrong slab — this job needs ${s.id}`:'Type or scan the slab ID')},
+ finishSlab:d=>{const j=getJob(U.id),c=cs(j,d.id),s=slabOf(d.id);
+  if(c.outcome!=='garbage'){const b=bbox(c.sketch.pieces.flatMap(p=>p.pts));const r={id:'RM-'+(S.seq.r++),mat:s.mat,type:s.type,w:Math.round(b.w),h:Math.round(b.h),th:s.th,status:'in_stock',loc:'',rem:true,res:c.outcome==='same'?'#'+j.num+' (same project)':null,photo:c.photo,qid:null,from:s.id,note:c.note,sketch:c.sketch};S.slabs.push(r);toast('Added '+r.id+' to inventory')}
+  s.status='used';c.done=true;save();render()},
+ finishCut:()=>{const j=getJob(U.id);j.stage='done';j.doneAt=Date.now();notify(j,'done');save();go('cut');toast('Job finished')},
+ /* inventory */
+ invtab:d=>{U.tab=d.k;render()},
+ addInvSlab:()=>addSlabModal(false),
+ saveSlab:d=>{const mat=$('#ns-mat').value.trim();if(!mat)return toast('Enter a material');const s={id:'SL-'+(++S.seq.s),mat,type:$('#ns-type').value,w:num($('#ns-w').value),h:num($('#ns-h').value),th:$('#ns-th').value,status:$('#ns-st').value,loc:$('#ns-loc').value,rem:false,res:null,photo:null};S.slabs.push(s);
+  if(d.doc){const doc=curDoc();doc.slabs.push(s.id);s.res='#'+doc.num;if(doc.log)qlog(doc,'Ordered slab '+s.id)}save();closeModal();render()},
+ slabArrived:d=>{slabOf(d.id).status='arrived';save();render()},
+ slabIn:d=>{slabOf(d.id).status='in_stock';save();render();toast(d.id+' scanned into stock')},
+ scanIn:()=>{const v=($('#scanin').value||'').trim().toUpperCase(),s=S.slabs.find(x=>x.id.toUpperCase()===v);if(!s)return toast('No slab with that ID');if(s.status==='in_stock')return toast('Already in stock');s.status='in_stock';save();render();toast(s.id+' scanned into stock')},
+ qmove:d=>{if(!isMgr()||!d.o)return;const a=getJob(d.id),b=getJob(d.o),ka=qkey(a,d.st),kb=qkey(b,d.st);a.rank=a.rank||{};b.rank=b.rank||{};a.rank[d.st]=kb;b.rank[d.st]=ka;save();render()},
+ markMsg:d=>{S.outbox.find(m=>m.id===d.id).sent=true;save();render()},
+ rmPrice:d=>{S.price.splice(+d.i,1);save();render()},
+ addPriceRow:()=>{S.price.push({id:uid(),name:'New item',cat:'Other',unit:'sqft',price:0});save();render()}
+};
+function compareModal(j){
+ const p=j.photos;
+ modal('Salesman’s info vs. templator’s photos',`<div class="g2"><div><h3>Salesman</h3>${svgFull(j.sketch,0)}<div style="margin-top:10px">${infoBlock(j)}</div></div>
+  <div><h3>Templator</h3>${p.length?`<img src="${p[U.cmp].src}" style="width:100%;border-radius:10px;border:1px solid var(--line)"><div class="photos" style="margin-top:8px">${p.map((x,i)=>`<div class="ph"><img src="${x.src}" data-act="cmpPick" data-i="${i}" style="${i===U.cmp?'outline:3px solid var(--acc)':''}"></div>`).join('')}</div>`:'<p class="muted">No template photos uploaded yet.</p>'}${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}</div></div>`,'<button class="btn" data-act="closeModal">Close</button>',true);
+}
+function depText(q,p){return `Hello ${q.customer.name||''},\n\nTo get quote #${q.num} on the schedule we need a ${p}% deposit of ${money(qTotal(q)*p/100)} (of ${money(qTotal(q))}).\n\nOnce received we’ll book your template.\n— ${ownerName(q.owner)}, Slabstone`}
+
+/* ============ event wiring ============ */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
+const ROOT=()=>({S,q:U.page==='quotes'?getQuote(U.id):null,j:U.page!=='quotes'?getJob(U.id):null});
+function setPath(el){
+ const segs=el.dataset.f.split('.'),root=ROOT()[segs[0]];if(!root)return false;let o=root;
+ for(let i=1;i<segs.length-1;i++){if(o[segs[i]]==null)o[segs[i]]={};o=o[segs[i]]}
+ const key=segs[segs.length-1];let v;
+ if(el.type==='checkbox')v=el.checked;else if(el.type==='radio'){if(!el.checked)return false;v=el.value}else if(el.type==='number'||el.dataset.num)v=num(el.value);else v=el.value;
+ o[key]=v;if(segs[0]==='q')root.updated=Date.now();return true;
+}
+function onField(e){const el=e.target.closest('[data-f]');if(!el)return;if(!setPath(el))return;save();
+ if(e.type==='change'&&el.dataset.re){const y=scrollY;render();scrollTo(0,y)}else refreshLive()}
+document.addEventListener('input',onField);document.addEventListener('change',onField);
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.dataset.ch==='role'){S.role=el.value;save();U.id=null;U.page=role().nav[0];render()}
+ else if(el.dataset.ch==='sfilter'){U.sf=el.value;slabPickerModal();const i=$('#sf');i.focus();i.setSelectionRange(99,99)}
+ else if(el.dataset.ch==='sfilter2'){U.sf2=el.value;render();const i=$('[data-ch=sfilter2]');i.focus();i.setSelectionRange(99,99)}
+ else if(el.dataset.ch==='depCalc'){const q=getQuote(U.id),p=num(el.value);$('#damt').textContent=money(qTotal(q)*p/100);$('#dmsg').textContent=depText(q,p)}
+ else if(el.dataset.photo){const kind=el.dataset.photo,files=[...el.files];Promise.all(files.map(readPhoto)).then(srcs=>{const j=getJob(U.id);srcs=srcs.filter(Boolean);
+  if(kind==='tpl')srcs.forEach(s=>j.photos.push({id:uid(),src:s,t:Date.now()}));else if(kind.startsWith('rem:')&&srcs[0])cs(j,kind.slice(4)).photo=srcs[0];
+  save();const y=scrollY;render();scrollTo(0,y)})}
+});
+
+load();render();
+</script>
+</body>
+</html>
