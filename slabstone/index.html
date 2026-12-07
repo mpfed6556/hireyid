@@ -544,7 +544,7 @@ function render(){
  const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
  const cn=tileCounts();
  const groups=[
-  ['Overview',['tasks','dsales','dshop','sched']],
+  ['Overview',['tasks','track','dsales','dshop','sched']],
   ['Job stages',['quotes','tpl','prog','cut','pol','inst']],
   ['Operations',['pay','inv','issues','msgs','rout','van']]
  ];
@@ -1530,7 +1530,7 @@ Object.assign(A,{
  l.innerHTML=`<div class="row sb"><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><h2 style="margin:8px 0 0;font-size:17px">📍 ${esc(q.customer.address||q.customer.name||'Projects')}</h2><div class="small muted" style="margin:2px 0 10px">${sib.length} project${sib.length>1?'s':''} for this client · ${money(sib.reduce((a,x)=>a+qTotal(x),0))}</div>${sib.map(row).join('')}<button class="btn" style="width:100%;margin-top:6px" data-act="addArea">＋ Add another area / room</button>`}}
 {const st=document.createElement('style');st.textContent='.shell.split.focus{}.pane.cinfo{border-right:1px solid var(--line);background:#fff}.pane.cinfo h2{font-size:14px!important;margin:6px 0}.pane.cinfo h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#64748b)}.pane.cinfo .card{padding:8px!important;box-shadow:none}.pane.list .item>b{white-space:nowrap;margin-left:6px}';document.head.appendChild(st)}
 /* ====== 4th window: actions & section pills dock on the right ====== */
-{const st=document.createElement('style');st.textContent='body.dock #app{margin-right:min(560px,42vw)}body.dock .shell .side .sh{display:none}body.dock .shell .tile>span:not(.ic){display:none}body.dock .shell .tile{justify-content:center;padding:10px 0}body.dock .shell .side{padding:8px 6px}body.dock .app4{grid-template-columns:54px minmax(0,1fr)}body.dock .dept .dn,body.dock .dept .dh,body.dock .dept .ct{display:none}body.dock .drole{justify-content:center;padding:8px 0}body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}body.dock .shell .side{grid-template-columns:1fr;padding:8px 6px}body.dock .tile{min-height:64px;font-size:10px}body.dock .ov{width:min(560px,42vw);top:0}body.dock #modal .mdl{height:100%;border-radius:0}body.dock #gsearch{width:min(300px,calc(100vw - min(560px,42vw) - 560px));min-width:150px}body.dock .nav-heading{display:none}body.dock .shell .side .tile{position:relative;justify-content:center!important;gap:0}body.dock .shell .side .tile .ic{margin:0!important}body.dock .shell .side .tile .ct{position:absolute;top:4px;right:6px;margin:0}body.dock .shell .side .nav-group{margin:0 0 4px}@media(max-width:900px){body.dock #app{margin-right:0}body.dock .ov{width:100%}}';document.head.appendChild(st);
+{const st=document.createElement('style');st.textContent='body.dock #app{margin-right:0}body.dock .app4{margin-right:min(560px,42vw)}body.dock .shell .side .sh{display:none}body.dock .shell .tile>span:not(.ic){display:none}body.dock .shell .tile{justify-content:center;padding:10px 0}body.dock .shell .side{padding:8px 6px}body.dock .app4{grid-template-columns:54px minmax(0,1fr)}body.dock .dept .dn,body.dock .dept .dh,body.dock .dept .ct{display:none}body.dock .drole{justify-content:center;padding:8px 0}body.dock .shell.split{grid-template-columns:84px minmax(220px,300px) minmax(0,1fr)}body.dock .shell .side{grid-template-columns:1fr;padding:8px 6px}body.dock .tile{min-height:64px;font-size:10px}body.dock .ov{width:min(560px,42vw)}body.dock .nav-heading{display:none}body.dock .shell .side .tile{position:relative;justify-content:center!important;gap:0}body.dock .shell .side .tile .ic{margin:0!important}body.dock .shell .side .tile .ct{position:absolute;top:4px;right:6px;margin:0}body.dock .shell .side .nav-group{margin:0 0 4px}@media(max-width:900px){body.dock .app4{margin-right:0}body.dock .ov{width:100%}}';document.head.appendChild(st);
  const sync=()=>{const o=$('#modal .ov');document.body.classList.toggle('dock',!!o&&!o.classList.contains('wide'));document.documentElement.style.setProperty('--hh',($('header')||{offsetHeight:58}).offsetHeight+'px')};
  new MutationObserver(sync).observe($('#modal'),{childList:true});sync()}
 {const _m=modal;modal=function(){const m=$('#modal');delete m.dataset.sec;return _m.apply(this,arguments)}}
@@ -1584,6 +1584,95 @@ Object.assign(A,{mtab:d=>{U.mt=d.k;render()},chatOpen:d=>chatOpen(d.k),
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chat-in'){e.preventDefault();A.chatSend()}});
 function pgThreads(){const T=chatThreads();return `<div class="card muted small" style="margin-bottom:10px">Demo conversations — click a customer to open the chat. Replies from customers are simulated for now; real SMS/WhatsApp/email sending comes with the messaging connection.</div>${T.map(t=>{const l=t.msgs[t.msgs.length-1]||{};return `<div class="item" data-act="chatOpen" data-k="${esc(t.k)}"><div style="min-width:0"><b>${esc(t.name)}</b> <span class="muted small">· ${esc(t.address)}</span><div class="small ${t.unread?'':'muted'}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${t.unread?'font-weight:700':''}">${l.from==='us'?'You: ':''}${esc(l.text||'')}</div></div><div style="text-align:right"><span class="muted small">${CH[t.ch]||t.ch}</span>${t.unread?'<br><span class="badge b-ok">New</span>':''}</div></div>`}).join('')||'<div class="card muted">No conversations yet.</div>'}`}
 {const st=document.createElement('style');st.textContent='.chatmsgs{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 330px);overflow:auto;padding:4px 2px}.bub{max-width:82%;padding:8px 12px;border-radius:14px;line-height:1.35;font-size:14px}.bub small{display:block;font-size:10px;opacity:.7;margin-top:3px}.bub.me{align-self:flex-end;background:#176b5b;color:#fff;border-bottom-right-radius:4px}.bub.cu{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}.typing{display:flex;gap:4px;padding:12px 14px}.typing span{width:7px;height:7px;border-radius:50%;background:#94a3b8;animation:bl 1s infinite}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}';document.head.appendChild(st)}
+/* ====== JOB TRACKER (sales + owner): delivery-style progress for every project + AI forecast ====== */
+const TST=[['Quote','Salesman'],['Deposit','Customer'],['Templating','Templator'],['Programming','Programmer'],['Cutting','Table operator'],['Polishing','Polisher'],['Install','Installer'],['Complete','']];
+const TDAY=864e5,fdt=t=>t?new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):'—',fd2=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric'}):'—';
+function trkDur(){const D={dep:2,tpl:2,prog:2,cut:2,pol:1.5,inst:2},a={tpl:[],prog:[],cut:[],pol:[],inst:[]},dd=(x,y)=>x&&y&&y>x?(y-x)/TDAY:null;
+ S.jobs.filter(j=>j.doneAt&&!j.testproj).forEach(j=>{[['tpl',j.readyAt,j.progAt],['prog',j.progAt,j.cutAt],['cut',j.cutAt,j.cutDoneAt],['pol',j.cutDoneAt,j.polAt],['inst',j.installAt,j.doneAt]].forEach(([k,x,y])=>{const v=dd(x,y);if(v!=null)a[k].push(v)})});
+ Object.keys(a).forEach(k=>{if(a[k].length>=2){const v=a[k].reduce((s,x)=>s+x,0)/a[k].length;if(v>.3&&v<20)D[k]=Math.round(v*10)/10}});return D}
+function trkItem(o){ /* o: {j,q} */
+ const now=Date.now(),D=trkDur(),j=o.j,q=o.q||(j&&getQuote(j.qid))||null,doc=j||q,items=[],why=[];
+ let cur,T=[];const sidx={template:2,program:3,cut:4,polish:5,install:6,done:7};
+ const rem=(q&&q.log||[]).slice().reverse();const logT=re=>{const e=(q&&q.log||[]).find(x=>re.test(x.x));return e?e.t:null};
+ if(j){const dep=j.deposit!==false;cur=!dep?1:sidx[j.stage];T=[(q&&q.created)||j.readyAt,dep?j.readyAt:null,j.progAt,j.cutAt,j.cutDoneAt,j.polAt,j.doneAt||(j.stage==='done'?j.polAt:null),j.doneAt]}
+ else{cur=q.status==='draft'?0:q.status==='deposit_paid'?2:1;T=[q.status!=='draft'?(logT(/sent|Deposit requested/i)||q.updated):null,q.status==='deposit_paid'?q.updated:null]}
+ const startOf=i=>{for(let k=i-1;k>=0;k--)if(T[k])return T[k];return(doc&&(doc.readyAt||doc.created))||now};
+ /* estimates */
+ const est=[];let t=now,over=0,overWhy='';const dur=[0,D.dep,D.tpl,D.prog,D.cut,D.pol,D.inst,0];
+ for(let i=cur;i<8;i++){let s=i===cur?startOf(i):t,e=s+dur[i]*TDAY;
+  if(i===2&&j&&j.tplDate)e=new Date(j.tplDate+'T15:00').getTime();
+  if(i===6&&j&&j.instDate)e=Math.max(e,new Date(j.instDate+'T15:00').getTime());
+  if(i===cur&&e<now){over=(now-e)/TDAY;e=now+Math.max(.5,dur[i]*.5)*TDAY}
+  if(i===cur&&e<now+.5*TDAY&&!over)e=now+.5*TDAY;
+  if(i===7)e=t; est[i]=e;t=i===7?t:e}
+ const fin=j&&j.doneAt?j.doneAt:est[7]||t;
+ /* waiting-for + needed */
+ const need=[];let waitTxt='',waitSince=startOf(cur);
+ const ss=j?slabState(j):{ss:(q?q.slabs.map(slabOf).filter(Boolean):[]),ready:false};
+ const slabIssues=ss.ss.filter(s=>!(s.status==='in_stock'||s.status==='used')||(s.matchReq&&!s.matched));
+ const slabTxt=slabIssues.map(s=>`${s.id} ${s.mat}: ${s.status!=='in_stock'&&s.status!=='used'?'not in stock yet ('+(s.status||'ordered')+')':'needs MATCH scan'}`);
+ if(cur===0)waitTxt='Salesman to finish and send the quote';
+ if(cur===1){const amt=q?Math.round(qTotal(q)*((q.dep&&q.dep.pct)||50)/100):0;waitTxt=`Customer deposit${amt?' ('+money(amt)+')':''}`}
+ if(cur===2&&!j)waitTxt='Deposit received — salesman to mark the quote complete and send it to Templating';
+ if(cur===2&&j)waitTxt=j.tplDate?`Templator measuring on ${fdt(new Date(j.tplDate+'T12:00'))}`:'Templator — no template date set yet';
+ if(cur===3)waitTxt=ss.ready?'Programmer to program and label the pieces':'Slabs not ready: '+(slabTxt.join('; ')||'check inventory');
+ if(cur===4){const n=j.slabs.length,d=j.slabs.filter(id=>{const c=(j.cut&&j.cut.slabs||{})[id];return c&&c.done}).length;waitTxt=`Table operator — ${d} of ${n} slab${n>1?'s':''} cut`}
+ if(cur===5)waitTxt='Polisher to finish and measure the pieces';
+ if(cur===6)waitTxt=j.paid===false||!j.paid?'Balance payment + install crew'+(j.instDate?' · install '+fdt(new Date(j.instDate+'T12:00')):' · no install date yet'):'Install crew'+(j.instDate?' · scheduled '+fdt(new Date(j.instDate+'T12:00')):' · no install date yet');
+ for(let i=cur;i<7;i++){const nm=TST[i][0];need.push({l:i===cur?waitTxt:{1:'Customer deposit',2:'Template measured',3:'Programmed & labeled',4:'Cut on the table',5:'Polished & measured',6:'Installed & balance paid'}[i]||nm,st:TST[i][0],by:TST[i][1],d:est[i],cur:i===cur})}
+ /* done list */
+ const doneL=[];for(let i=0;i<cur;i++)if(T[i])doneL.push({l:{0:'Quote created & sent',1:'Deposit received',2:'Template measured',3:'Programmed & labeled',4:'All slabs cut',5:'Polished & measured',6:'Installed'}[i],by:TST[i][1],d:T[i]});
+ /* confidence */
+ let c=94;
+ if(over>0){const p=Math.min(28,Math.round(over*9));c-=p;why.push(`${TST[cur][0]} is ${over<1?'running late':Math.round(over)+' day'+(Math.round(over)>1?'s':'')+' behind the usual time'}`)}
+ if(cur<=3&&j&&slabIssues.length){c-=slabIssues.some(s=>s.matchReq&&!s.matched)?24:20;why.push(slabTxt[0])}
+ if(cur===1){c-=14;why.push('Waiting on the customer — nothing moves until the deposit is paid')}
+ if(cur===0){c-=16;why.push('Quote not sent yet')}
+ if(cur===2&&j&&!j.tplDate){c-=9;why.push('No template date scheduled')}
+ if(cur===6&&j&&!j.instDate){c-=9;why.push('No install date scheduled')}
+ if(cur===6&&j&&!j.paid){c-=6;why.push('Balance not paid yet')}
+ const iss=S.issues.filter(i=>i.status==='open'&&(i.jobId===(j&&j.id)||i.qid===(j&&j.qid)));if(iss.length){c-=15;why.push(iss.length+' open issue'+(iss.length>1?'s':''))}
+ if(j&&j.returned){c-=14;why.push('Sent back for rework')}
+ const left=7-cur;if(left>3)c-=(left-3)*2;
+ if(j&&j.doneAt){c=99}
+ c=Math.max(32,Math.min(97,Math.round(c)));
+ if(!why.length&&!(j&&j.doneAt))why.push('Stages are moving at the normal pace and every slab is ready');
+ const lab=c>=80?'High':c>=60?'Medium':'Low',spread=Math.max(.5,(fin-now)/TDAY*(1-c/100)*.9);
+ return{id:doc.id,j,q,cur,T,est,fin,need,doneL,c,lab,why,over,early:fin-spread*TDAY*.6,late:fin+spread*TDAY,isDone:!!(j&&j.doneAt),sample:!!doc.testproj,name:doc.customer.name,addr:doc.customer.address||doc.customer.name,area:areaOf(doc),owner:doc.owner,total:qTotal(q||doc),num:doc.num,waitTxt}}
+function trkAll(){const seen=new Set(),L=[];const vis=x=>seeAll()||isMgr()||x.owner===S.role;
+ S.jobs.filter(vis).forEach(j=>{seen.add(j.qid);L.push(trkItem({j}))});
+ visibleQuotes().filter(q=>q.status!=='job'&&!seen.has(q.id)).forEach(q=>L.push(trkItem({q})));
+ return L.sort((a,b)=>(a.isDone-b.isDone)||(b.sample-a.sample)||(a.fin-b.fin))}
+function trkLine(it){const nodes=TST.map(([l],i)=>{const st=it.isDone||i<it.cur?'done':i===it.cur?'cur':'next',when=st==='done'?(it.T[i]?fd2(it.T[i]):''):`est ${fd2(it.est[i])}`;
+  return `<div class="tn ${st}"><div class="tt">${st==='cur'?'<span class="truck">🚚</span>':''}</div><div class="td">${st==='done'?'✔':i+1}</div><div class="tl">${l}</div><div class="tw">${when}</div></div>`}).join('');
+ return `<div class="tline">${nodes}</div>`}
+function trkCard(it){const col=it.c>=80?'#16a34a':it.c>=60?'#d97706':'#dc2626',days=Math.max(0,Math.round((it.fin-Date.now())/TDAY));
+ return `<div class="card trk" data-id="${it.id}"><div class="trk-h"><div style="min-width:0"><div class="trk-t">#${it.num} · ${esc(it.addr)}${it.area&&it.area!=='Main area'?' — '+esc(it.area):''}${it.sample?' <span class="badge">sample</span>':''}</div><div class="small muted">${esc(it.name)} · ${esc(ownerName(it.owner))} · ${money(it.total)}</div></div>
+  <div class="trk-f"><div class="ring" style="--p:${it.c};--c:${col}"><b>${it.c}%</b></div><div><div class="small muted">${it.isDone?'Completed':'AI forecast · done by'}</div><div style="font-weight:800;font-size:17px">${it.isDone?fdt(it.fin):fdt(it.fin)}</div><div class="small" style="color:${col};font-weight:700">${it.isDone?'Finished':it.lab+' confidence'}${it.isDone?'':' · '+(days?`~${days} day${days>1?'s':''} left`:'today')}</div>${it.isDone?'':`<div class="small muted">range ${fd2(it.early)} – ${fd2(it.late)}</div>`}</div></div></div>
+  ${trkLine(it)}
+  <div class="trk-c"><div><h4>✔ Done</h4>${it.doneL.length?it.doneL.map(d=>`<div class="tr"><span class="ck">✔</span><span><b>${d.l}</b><br><span class="muted small">${fdt(d.d)}${d.by?' · '+d.by:''}</span></span></div>`).join(''):'<div class="small muted">Nothing completed yet</div>'}</div>
+  <div><h4>⏳ Still needed</h4>${it.isDone?'<div class="small muted">All finished 🎉</div>':it.need.map(n=>`<div class="tr ${n.cur?'now':''}"><span class="ck">${n.cur?'●':'○'}</span><span><b>${esc(n.l)}</b><br><span class="muted small">${n.cur?'Waiting now · ':''}expected ${fdt(n.d)}${n.by?' · '+n.by:''}</span></span></div>`).join('')}</div>
+  <div><h4>🧠 Why this forecast</h4>${it.why.map(w=>`<div class="tr"><span class="ck" style="color:${col}">▸</span><span class="small">${esc(w)}</span></div>`).join('')}<div style="margin-top:8px"><button class="btn sm" data-act="trkOpen" data-id="${it.id}">Open ${it.j?'job':'quote'} →</button></div></div></div></div>`}
+function pgTrack(){const all=trkAll(),f=U.tf||'all',act=all.filter(x=>!x.isDone),risk=act.filter(x=>x.c<60||x.over>0),wait=act.filter(x=>x.cur<=1);
+ const L=all.filter(x=>f==='all'||(f==='risk'&&x.c<60||f==='risk'&&x.over>0)||(f==='wait'&&x.cur<=1&&!x.isDone)||(f==='done'&&x.isDone)||(f==='sample'&&x.sample));
+ const chip=(k,l,n)=>`<button class="${f===k?'on':''}" data-act="trkF" data-k="${k}">${l} (${n})</button>`;
+ const wk=act.filter(x=>x.fin<Date.now()+7*TDAY).length;
+ return `<h1>Job tracker</h1><p class="sub">Every project, where it is right now, what's done, what's still needed and when — with an AI forecast of the finish date</p>
+ <div class="trk-sum"><div><b>${act.length}</b><span>active projects</span></div><div><b>${act.filter(x=>x.c>=80).length}</b><span>on track</span></div><div style="color:#d97706"><b>${act.filter(x=>x.c>=60&&x.c<80).length}</b><span>watch</span></div><div style="color:#dc2626"><b>${act.filter(x=>x.c<60).length}</b><span>at risk</span></div><div><b>${wk}</b><span>finish within a week</span></div></div>
+ <div class="tabs">${chip('all','All',all.length)}${chip('risk','Needs attention',risk.length)}${chip('wait','Waiting on customer / quote',wait.length)}${chip('sample','Samples',all.filter(x=>x.sample).length)}${chip('done','Completed',all.filter(x=>x.isDone).length)}</div>
+ <p class="small muted" style="margin:4px 0 10px">The forecast uses the shop's own stage timings, scheduled template/install dates, slab readiness (stock + MATCH scans), open issues and how far behind a stage is running. Confidence drops when something could slip.</p>
+ ${L.map(trkCard).join('')||'<div class="card muted">Nothing here.</div>'}`}
+Object.assign(A,{trkF:d=>{U.tf=d.k;render()},trkOpen:d=>{const it=trkAll().find(x=>x.id===d.id);if(!it)return;const qid=it.q?it.q.id:(it.j&&it.j.qid);if(role().nav.includes('quotes')&&getQuote(qid))go('quotes',qid);else{const pg={template:'tpl',program:'prog',cut:'cut',polish:'pol',install:'inst'}[it.j&&it.j.stage];if(pg&&role().nav.includes(pg))go(pg,it.j.id)}}});
+NAV.track='Job tracker';ICON.track='📍';PAGES.track=pgTrack;
+['sales1','sales2','sales3','salesmgr','manager'].forEach(id=>{const r=ROLES.find(x=>x.id===id);if(r&&!r.nav.includes('track'))r.nav.splice(r.nav.indexOf('tasks')+1,0,'track')});
+{const st=document.createElement('style');st.textContent=`.trk{padding:16px 18px;margin-bottom:14px}.trk-h{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}.trk-t{font-size:19px;font-weight:800}.trk-f{display:flex;gap:12px;align-items:center;background:#f4f8f5;border:1px solid var(--line);border-radius:14px;padding:8px 14px}
+.ring{width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#e3e8e5 0);display:grid;place-items:center;position:relative}.ring::before{content:'';position:absolute;inset:7px;background:#f4f8f5;border-radius:50%}.ring b{position:relative;font-size:14px}
+.tline{display:grid;grid-template-columns:repeat(8,minmax(78px,1fr));margin:22px 0 14px;overflow-x:auto;padding-bottom:4px}.tn{position:relative;text-align:center;padding-top:0}.tn::before{content:'';position:absolute;top:43px;left:-50%;width:100%;height:5px;border-radius:3px;background:repeating-linear-gradient(90deg,#c4ccc7 0 7px,transparent 7px 12px);z-index:0}.tn:first-child::before{display:none}.tn.done::before{background:#16a34a}.tn.cur::before{background:linear-gradient(90deg,#16a34a,#16a34a 60%,#34d399)}
+.tt{height:30px;position:relative}.truck{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:24px;animation:trk 1.6s ease-in-out infinite}@keyframes trk{50%{transform:translateX(-50%) translateY(-4px)}}
+.td{position:relative;z-index:1;width:30px;height:30px;line-height:26px;border-radius:50%;margin:8px auto 6px;font-size:13px;font-weight:800;background:#fff;border:3px solid #c4ccc7;color:#8a948f}.tn.done .td{background:#16a34a;border-color:#16a34a;color:#fff}.tn.cur .td{border-color:#16a34a;color:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:pls 1.8s infinite;background:#ecfdf5}@keyframes pls{70%{box-shadow:0 0 0 10px rgba(22,163,74,0)}}
+.tl{font-weight:700;font-size:13px}.tn.next .tl{color:#8a948f}.tw{font-size:11px;color:#64756d}.tn.cur .tw{color:#16a34a;font-weight:700}
+.trk-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;border-top:1px solid var(--line);padding-top:12px}.trk-c h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#52625b}.tr{display:flex;gap:8px;margin-bottom:7px;font-size:13px;line-height:1.3}.tr .ck{width:16px;color:#16a34a;font-weight:800;flex:none}.tr.now{background:#fffbeb;border-radius:8px;padding:5px 6px;margin-left:-6px}.tr.now .ck{color:#d97706}
+.trk-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 12px}.trk-sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.trk-sum b{display:block;font-size:26px}.trk-sum span{font-size:12px;color:#64756d}`;document.head.appendChild(st)}
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
