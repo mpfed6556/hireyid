@@ -110,10 +110,10 @@ const ROLES=[
  {id:'receiver',n:'Receiving (slab scan-in)',nav:['inv']},
  {id:'templator',n:'Templator',nav:['tpl','inv']},{id:'programmer',n:'Programmer',nav:['prog','inv']},{id:'operator',n:'Table operator',nav:['cut','inv']},
  {id:'polisher',n:'Polisher / finisher',nav:['pol','inv']},{id:'installer',n:'Installer',nav:['inst','van','inv']},
- {id:'salesmgr',n:'Sales manager',nav:['dsales','quotes','pay','issues','inv']},
- {id:'shopmgr',n:'Shop manager',nav:['dshop','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
- {id:'manager',n:'Owner (sees everything)',nav:['dsales','dshop','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
-const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',van:'Van checklist',inv:'Inventory & Receiving'};
+ {id:'salesmgr',n:'Sales manager',nav:['dsales','sched','quotes','pay','issues','inv']},
+ {id:'shopmgr',n:'Shop manager',nav:['dshop','sched','tpl','prog','cut','pol','inst','issues','rout','van','inv']},
+ {id:'manager',n:'Owner (sees everything)',nav:['dsales','dshop','sched','quotes','pay','tpl','prog','cut','pol','inst','issues','rout','van','inv']}];
+const NAV={quotes:'1 · Quotes',tpl:'2 · Templating',prog:'3 · Programming',cut:'4 · Cutting table',pol:'5 · Polishing',inst:'6 · Install',pay:'Payments',issues:'Issues',dsales:'Sales dashboard',dshop:'Shop dashboard',rout:'Routines & calendar',sched:'Company schedule',van:'Van checklist',inv:'Inventory & Receiving'};
 const QSTAT={draft:'Draft',sent:'Quote sent',deposit_requested:'Deposit requested',deposit_paid:'Deposit received',job:'Sent to templating'};
 
 /* ============ state ============ */
@@ -145,7 +145,9 @@ const ownerName=id=>(ROLES.find(r=>r.id===id)||{}).n||id;
 
 /* ============ geometry ============ */
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const snap=v=>Math.round(v*2)/2;
+let SNAP=0.25;
+const snap=v=>Math.round(v/SNAP)*SNAP;
+function fi(n){let w=Math.floor(n+1e-9),e=Math.round((n-w)*8);if(Math.abs((n-w)*8-e)>0.06)return String(Math.round(n*100)/100);if(e===8){w++;e=0}if(!e)return String(w);const g=e%4===0?[1,2]:e%2===0?[e/2,4]:[e,8];return (w?w+' ':'')+g[0]+'/'+g[1]}
 function bbox(pts){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}}
 function area(pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2}
 function centroid(pts){const n=pts.length;return[pts.reduce((a,p)=>a+p[0],0)/n,pts.reduce((a,p)=>a+p[1],0)/n]}
@@ -170,7 +172,7 @@ function drawSketch(sk,fs,sel,x){x=x||{};
    h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${E.c}" stroke-width="${p.id===sel?6:4}" stroke-linecap="round" vector-effect="non-scaling-stroke" ${t==='wall'?'stroke-dasharray="7 5"':''} pointer-events="none"/>`;
    h+=`<line data-k="edge" data-id="${p.id}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
    const L=dist(a,b);if(L>=fs*2){let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;if(nx*(mx-cn[0])+ny*(my-cn[1])<0){nx=-nx;ny=-ny}
-    h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fmt(L)}"</text>`}}
+    h+=`<text x="${mx+nx*fs*.9}" y="${my+ny*fs*.9+fs*.35}" font-size="${fs*.8}" text-anchor="middle" fill="${E.c}" paint-order="stroke" stroke="#fff" stroke-width="${fs*.22}" pointer-events="none">${fi(L)}"</text>`}}
   h+=`<text x="${cn[0]}" y="${cn[1]-fs*.2}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#57534e" pointer-events="none">${esc(x.labels&&x.labels[p.id]||p.name)}</text><text x="${cn[0]}" y="${cn[1]+fs*.9}" font-size="${fs*.75}" text-anchor="middle" fill="#78716c" pointer-events="none">${fmt(area(p.pts)/144)} sf</text>`;
   if(p.id===sel)p.pts.forEach((q,i)=>h+=`<circle data-k="vtx" data-id="${p.id}" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${fs*.5}" fill="#fff" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`)}
  return h;
@@ -189,40 +191,44 @@ function miniPiece(p,cutouts){
 
 /* ============ Sketcher component ============ */
 function Sketcher(host,sk,o){
- o={ro:false,tools:['select','rect','poly','edge','cut','pan'],split:false,onChange(){},...o};
- const T={select:'↖ Select',rect:'▭ Rectangle',poly:'⬡ Shape',edge:'🖍 Edges',cut:'⬚ Cutouts',pan:'✥ Pan'};
+ o={ro:false,tools:['select','rect','poly','edge','cut','seam','pan'],split:false,onChange(){},...o};
+ const T={select:'↖ Select',rect:'▭ Rectangle',poly:'⬡ Shape',edge:'🖍 Edges',cut:'⬚ Cutouts',seam:'✂ Seam',pan:'✥ Pan'};
  const st={tool:o.ro?'pan':(o.tools.includes('select')?'select':o.tools[0]),edge:'polished',cut:'sink',sel:null,draft:[],cur:null,vb:{x:-10,y:-10,w:200,h:120},ortho:true,drag:null};
- host.innerHTML=`<div class="sk"><div class="skbar"></div><div class="skmain"><svg tabindex="0"><defs><pattern id="g1" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" fill="none" stroke="#e9e3d7" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern><pattern id="g2" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#d6cdbb" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern></defs><g class="gg"></g></svg><div class="skinsp"></div></div></div>`;
+ const gid='g'+uid();
+ host.innerHTML=`<div class="sk"><div class="skbar"></div><div class="skmain"><svg tabindex="0"><defs></defs><g class="gg"></g></svg><div class="skinsp"></div></div></div>`;
  const bar=$('.skbar',host),svg=$('svg',host),g=$('.gg',host),insp=$('.skinsp',host);
  const selP=()=>sk.pieces.find(p=>p.id===st.sel),selC=()=>sk.cutouts.find(c=>c.id===st.sel);
  function fit(){const pts=[];sk.pieces.forEach(p=>pts.push(...p.pts));sk.cutouts.forEach(c=>pts.push([c.x,c.y],[c.x+c.w,c.y+c.h]));
-  let b=pts.length?bbox(pts):{x:0,y:0,w:120,h:60};const w=Math.max(b.w+24,(b.h+24)*5/3,60),h=w*3/5;st.vb={x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
+  let b=pts.length?bbox(pts):{x:0,y:0,w:288,h:150};const w=Math.max(b.w+24,(b.h+24)*5/3,60),h=w*3/5;st.vb={x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
  fit();
  const changed=()=>{o.onChange(sk)};
+ function movePiece(p,dx,dy){const b=bbox(p.pts);sk.cutouts.forEach(c=>{if(c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h){c.x+=dx;c.y+=dy}});p.pts=p.pts.map(q=>[q[0]+dx,q[1]+dy])}
  function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
  function ortho(q){const d=st.draft;if(d.length&&st.ortho){const l=d[d.length-1];return Math.abs(q[0]-l[0])>=Math.abs(q[1]-l[1])?[q[0],l[1]]:[l[0],q[1]]}return q}
  function closeDraft(){if(st.draft.length>=3){const p={id:uid(),name:nextName(sk),rect:false,pts:st.draft.map(q=>[...q]),edges:st.draft.map(()=>'polished')};sk.pieces.push(p);st.sel=p.id;st.tool='select';changed()}st.draft=[];st.cur=null;all()}
  function barHTML(){
   let h='';
   if(!o.ro)h+=o.tools.map(t=>`<button class="tb ${st.tool===t?'on':''}" data-sa="tool" data-v="${t}">${T[t]}</button>`).join('');
-  h+=`<span class="sp"></span><button class="tb" data-sa="zin">＋</button><button class="tb" data-sa="zout">－</button><button class="tb" data-sa="fit">Fit</button>`;
+  h+=`<span class="sp"></span><span class="small muted gn"></span>${o.ro?'':`<select data-sa="snap" style="width:auto;padding:4px" title="Snap size">${[[.125,'1/8"'],[.25,'1/4"'],[.5,'1/2"'],[1,'1"'],[3,'3"'],[6,'6"']].map(([v,l])=>`<option value="${v}" ${SNAP===v?'selected':''}>snap ${l}</option>`).join('')}</select>`}<button class="tb" data-sa="zin">＋</button><button class="tb" data-sa="zout">－</button><button class="tb" data-sa="fit">Fit</button>`;
   if(!o.ro&&st.tool==='edge')h+=`<span class="brk"></span><span class="small muted">Pick a type, then click edges:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${st.edge===k?'on':''}" style="--c:${e.c}" data-sa="edge" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='cut')h+=`<span class="brk"></span><span class="small muted">Pick a cutout, then click the drawing:</span>`+Object.entries(CUT).map(([k,e])=>`<button class="chip ${st.cut===k?'on':''}" style="--c:${e.c}" data-sa="cut" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='poly')h+=`<span class="brk"></span><label class="small"><input type="checkbox" data-sa="ortho" ${st.ortho?'checked':''}> Square corners</label><span class="small muted">Click each corner; click the first point (or Close) to finish.</span>`+(st.draft.length?`<button class="tb" data-sa="close">Close shape</button><button class="tb" data-sa="undo">Undo point</button><button class="tb" data-sa="cancel">Cancel</button>`:'');
+  if(!o.ro&&st.tool==='select')h+=`<span class="brk"></span><span class="small muted">Drag a piece to move it (cutouts on it move too; it snaps to neighbouring edges) · arrow keys nudge · Shift+arrows move 1 ft · drag the dots to reshape.</span>`;
+  if(!o.ro&&st.tool==='seam')h+=`<span class="brk"></span><span class="small muted">Drag a straight line across a piece to add a seam — it divides the piece into two. (Horizontal or vertical.)</span>`;
   if(!o.ro&&st.tool==='rect')h+=`<span class="brk"></span><span class="small muted">Drag on the drawing to make a piece. Grid = 1 ft.</span>`;
   bar.innerHTML=h}
  function inspHTML(){
   const p=selP(),c=selC();
   if(p){const b=bbox(p.pts);let h=`<b>Piece</b><div class="r"><span>Name</span><input data-sv="pname" value="${esc(p.name)}" ${o.ro?'disabled':''}></div>`;
-   if(p.rect)h+=`<div class="r"><span>Width</span><input type="number" step=".5" data-sv="pw" value="${fmt(b.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".5" data-sv="ph" value="${fmt(b.h)}" ${o.ro?'disabled':''}>"</div>`;
+   if(p.rect)h+=`<div class="r"><span>Width</span><input type="number" step=".125" data-sv="pw" value="${Math.round(b.w*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".125" data-sv="ph" value="${Math.round(b.h*1000)/1000}" ${o.ro?'disabled':''}>"</div>`;
    else h+=`<div class="small muted">Shaped piece · drag the corner dots to reshape.</div>`;
-   h+=`<div class="r"><span>Thickness</span><select data-sv="pth" ${o.ro?'disabled':''}>${[['','Same as slab'],['1.2cm','1.2 cm'],['2cm','2 cm'],['3cm','3 cm'],['4cm','4 cm']].map(([v,l])=>`<option value="${v}" ${(p.th||'')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
-   p.pts.forEach((a,i)=>{const t=p.edges[i]||'polished';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fmt(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
+   h+=`<div class="r"><span>Left</span><input type="number" step=".125" data-sv="px" value="${Math.round(b.x*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Top</span><input type="number" step=".125" data-sv="py" value="${Math.round(b.y*1000)/1000}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Thickness</span><select data-sv="pth" ${o.ro?'disabled':''}>${[['','Same as slab'],['1.2cm','1.2 cm'],['2cm','2 cm'],['3cm','3 cm'],['4cm','4 cm']].map(([v,l])=>`<option value="${v}" ${(p.th||'')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="small muted">${fmt(area(p.pts)/144)} sq ft</div><h3>Edges</h3>`;
+   p.pts.forEach((a,i)=>{const t=p.edges[i]||'polished';h+=`<div class="r"><span><i class="dot" style="background:${EDGE[t].c}"></i>${fi(dist(a,p.pts[(i+1)%p.pts.length]))}"</span><select data-sv="etype" data-i="${i}" ${o.ro?'disabled':''}>${Object.entries(EDGE).map(([k,e])=>`<option value="${k}" ${k===t?'selected':''}>${e.n}</option>`).join('')}</select></div>`});
    if(!o.ro){h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="rot">⟳ Rotate</button><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>`;
     if(o.split&&p.rect)h+=`<h3>Split into pieces</h3><div class="r"><span>Pieces</span><input type="number" id="splitN" min="2" max="12" value="2"></div><div class="r"><span>Cut</span><select id="splitAx"><option value="v">Vertical seams (side by side)</option><option value="h">Horizontal seams (stacked)</option></select></div><button class="btn sm pri" data-sa="split">Split</button>`}
    return h}
   if(c){const T0=CUT[c.type];return`<b>Cutout</b><div class="r"><span>Type</span><select data-sv="ctype" ${o.ro?'disabled':''}>${Object.entries(CUT).map(([k,e])=>`<option value="${k}" ${k===c.type?'selected':''}>${e.n}</option>`).join('')}</select></div>
-   <div class="r"><span>Width</span><input type="number" step=".5" data-sv="cw" value="${fmt(c.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".5" data-sv="ch" value="${fmt(c.h)}" ${o.ro?'disabled':''}>"</div>
+   <div class="r"><span>Width</span><input type="number" step=".125" data-sv="cw" value="${fmt(c.w)}" ${o.ro?'disabled':''}>"</div><div class="r"><span>Depth</span><input type="number" step=".125" data-sv="ch" value="${fmt(c.h)}" ${o.ro?'disabled':''}>"</div>
    <div class="r"><span>Note</span><input data-sv="cnote" value="${esc(c.note||'')}" placeholder="model, e.g. Kohler K-5871" ${o.ro?'disabled':''}></div>
    ${o.ro?'':'<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>'}`}
   const lf=edgeTotals(sk);let h=`<b>Summary</b><div class="r"><span>Pieces</span>${sk.pieces.length}</div><div class="r"><span>Area</span>${fmt(sqft(sk))} sq ft</div>`;
@@ -233,11 +239,15 @@ function Sketcher(host,sk,o){
  function all(){bar.innerHTML='';barHTML();insp.innerHTML=inspHTML();draw()}
  function draw(){
   const v=st.vb,fs=v.w/55;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
-  let h=`<rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#g1)"/><rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#g2)"/>`;
+  const ppi=(svg.clientWidth||700)/v.w,m=[1,3,6,12,60].find(x=>x*ppi>=6)||60,M=m<12?12:60;
+  $('defs',svg).innerHTML=`<pattern id="${gid}a" width="${m}" height="${m}" patternUnits="userSpaceOnUse"><path d="M${m} 0H0V${m}" fill="none" stroke="#ebe5d8" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern><pattern id="${gid}b" width="${M}" height="${M}" patternUnits="userSpaceOnUse"><path d="M${M} 0H0V${M}" fill="none" stroke="#cfc5b0" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern>`;
+  const gn=$('.gn',host);if(gn)gn.textContent=`Grid ${m}" · heavy ${M}" · snap ${fi(SNAP)}"`;
+  let h=`<rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#${gid}a)"/><rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#${gid}b)"/>`;
   h+=drawSketch(sk,fs,st.sel);
-  if(st.drag&&st.drag.kind==='rect'){const a=st.drag.a,b=st.drag.b;h+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" fill="#c2410c22" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fmt(Math.abs(a[0]-b[0]))}" × ${fmt(Math.abs(a[1]-b[1]))}"</text>`}
+  if(st.drag&&st.drag.kind==='seam'){const a=st.drag.a,b=st.drag.b;h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#0891b2" stroke-width="4" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-fs*.6}" font-size="${fs}" text-anchor="middle" fill="#0e7490">${fi(dist(a,b))}"</text>`}
+  if(st.drag&&st.drag.kind==='rect'){const a=st.drag.a,b=st.drag.b;h+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" fill="#c2410c22" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fi(Math.abs(a[0]-b[0]))}" × ${fi(Math.abs(a[1]-b[1]))}"</text>`}
   if(st.draft.length){const d=st.draft,cur=st.cur&&ortho(st.cur);const pl=d.concat(cur?[cur]:[]);h+=`<polyline points="${pl.map(q=>q.join(',')).join(' ')}" fill="#c2410c18" stroke="#c2410c" stroke-width="3" vector-effect="non-scaling-stroke"/>`+d.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${fs*.45}" fill="${i?'#c2410c':'#16a34a'}"/>`).join('');
-   if(cur)h+=`<text x="${(d[d.length-1][0]+cur[0])/2}" y="${(d[d.length-1][1]+cur[1])/2-fs*.6}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fmt(dist(d[d.length-1],cur))}"</text>`}
+   if(cur)h+=`<text x="${(d[d.length-1][0]+cur[0])/2}" y="${(d[d.length-1][1]+cur[1])/2-fs*.6}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fi(dist(d[d.length-1],cur))}"</text>`}
   g.innerHTML=h}
  /* pointer handling */
  svg.addEventListener('pointerdown',e=>{
@@ -251,6 +261,7 @@ function Sketcher(host,sk,o){
    else{st.sel=null;all();st.drag={kind:'pan',sx:e.clientX,sy:e.clientY,v0:{...st.vb}}}
    svg.setPointerCapture(e.pointerId)}
   else if(st.tool==='rect'){st.drag={kind:'rect',a:sp,b:sp};svg.setPointerCapture(e.pointerId)}
+  else if(st.tool==='seam'){st.drag={kind:'seam',a:sp,b:sp};svg.setPointerCapture(e.pointerId)}
   else if(st.tool==='poly'){
    if(st.draft.length>=3&&dist(sp,st.draft[0])<=st.vb.w/45)return closeDraft();
    const q=ortho(sp);if(!st.draft.length||dist(q,st.draft[st.draft.length-1])>=.5)st.draft.push(q);all()}
@@ -263,16 +274,21 @@ function Sketcher(host,sk,o){
   if(!d)return;
   if(d.kind==='pan'){const sc=d.v0.w/svg.clientWidth;st.vb={...d.v0,x:d.v0.x-(e.clientX-d.sx)*sc,y:d.v0.y-(e.clientY-d.sy)*sc};draw()}
   else if(d.kind==='rect'){d.b=sp;draw()}
-  else if(d.kind==='piece'){const dx=sp[0]-d.s[0],dy=sp[1]-d.s[1],pc=selP();pc.pts=d.o.map(q=>[q[0]+dx,q[1]+dy]);d.cs.forEach(cc=>{const c=sk.cutouts.find(x=>x.id===cc.id);c.x=cc.x+dx;c.y=cc.y+dy});d.moved=1;draw()}
+  else if(d.kind==='seam'){const dx=Math.abs(sp[0]-d.a[0]),dy=Math.abs(sp[1]-d.a[1]);d.b=dx>=dy?[sp[0],d.a[1]]:[d.a[0],sp[1]];draw()}
+  else if(d.kind==='piece'){let dx=sp[0]-d.s[0],dy=sp[1]-d.s[1];const pc=selP(),b0=bbox(d.o),T=Math.max(.75,st.vb.w/140);let bx=null,by=null;
+   sk.pieces.forEach(q=>{if(q.id===d.id)return;const c=bbox(q.pts);[c.x,c.x+c.w].forEach(t=>[b0.x+dx,b0.x+b0.w+dx].forEach(m=>{if(Math.abs(t-m)<T&&(bx===null||Math.abs(t-m)<Math.abs(bx)))bx=t-m}));[c.y,c.y+c.h].forEach(t=>[b0.y+dy,b0.y+b0.h+dy].forEach(m=>{if(Math.abs(t-m)<T&&(by===null||Math.abs(t-m)<Math.abs(by)))by=t-m}))});
+   if(bx!==null)dx+=bx;if(by!==null)dy+=by;pc.pts=d.o.map(q=>[q[0]+dx,q[1]+dy]);d.cs.forEach(cc=>{const c=sk.cutouts.find(x=>x.id===cc.id);c.x=cc.x+dx;c.y=cc.y+dy});d.moved=1;draw()}
   else if(d.kind==='cut'){const c=sk.cutouts.find(x=>x.id===d.id);c.x=d.o.x+sp[0]-d.s[0];c.y=d.o.y+sp[1]-d.s[1];d.moved=1;draw()}
   else if(d.kind==='vtx'){const pc=sk.pieces.find(x=>x.id===d.id);pc.pts[d.i]=sp;pc.rect=false;d.moved=1;draw()}
  });
  const up=()=>{const d=st.drag;st.drag=null;if(!d)return;
-  if(d.kind==='rect'){const w=Math.abs(d.a[0]-d.b[0]),h=Math.abs(d.a[1]-d.b[1]);if(w>=2&&h>=2){const pc=newRect(sk,Math.min(d.a[0],d.b[0]),Math.min(d.a[1],d.b[1]),w,h);sk.pieces.push(pc);st.sel=pc.id;st.tool='select';changed()}all()}
+  if(d.kind==='rect'){const w=Math.abs(d.a[0]-d.b[0]),h=Math.abs(d.a[1]-d.b[1]);if(w>=.5&&h>=.5){const pc=newRect(sk,Math.min(d.a[0],d.b[0]),Math.min(d.a[1],d.b[1]),w,h);sk.pieces.push(pc);st.sel=pc.id;st.tool='select';changed()}all()}
+  else if(d.kind==='seam'){const m=seamSplit(sk,d);if(m)toast(m);else{st.sel=null;changed();toast('Seam added — piece divided in two')}all()}
   else if(d.moved){changed();all()}};
  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
  svg.addEventListener('dblclick',()=>{if(st.tool==='poly')closeDraft()});
- svg.addEventListener('keydown',e=>{if(o.ro)return;if(e.key==='Delete'||e.key==='Backspace'){if(st.draft.length){st.draft.pop();all()}else act('del')}else if(e.key==='Enter'&&st.draft.length)closeDraft();else if(e.key==='Escape'){st.draft=[];st.drag=null;all()}});
+ svg.addEventListener('keydown',e=>{if(o.ro)return;
+  if(e.key.startsWith('Arrow')&&st.sel){const d=e.shiftKey?12:SNAP,dx=e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,dy=e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0,pc=selP(),cu=selC();if(pc)movePiece(pc,dx,dy);else if(cu){cu.x+=dx;cu.y+=dy}changed();all();e.preventDefault();return}if(e.key==='Delete'||e.key==='Backspace'){if(st.draft.length){st.draft.pop();all()}else act('del')}else if(e.key==='Enter'&&st.draft.length)closeDraft();else if(e.key==='Escape'){st.draft=[];st.drag=null;all()}});
  /* toolbar + inspector actions */
  function zoom(f){const v=st.vb,cx=v.x+v.w/2,cy=v.y+v.h/2;st.vb={x:cx-v.w*f/2,y:cy-v.h*f/2,w:v.w*f,h:v.h*f};draw()}
  function act(a,el){
@@ -292,11 +308,12 @@ function Sketcher(host,sk,o){
  }
  host.addEventListener('click',e=>{const el=e.target.closest('[data-sa]');if(el&&el.type!=='checkbox')act(el.dataset.sa,el)});
  host.addEventListener('change',e=>{
-  const el=e.target;if(el.dataset.sa==='ortho')return act('ortho',el);const a=el.dataset.sv;if(!a||o.ro)return;
+  const el=e.target;if(el.dataset.sa==='ortho')return act('ortho',el);if(el.dataset.sa==='snap'){SNAP=+el.value;return all()}const a=el.dataset.sv;if(!a||o.ro)return;
   const p=selP(),c=selC(),v=num(el.value);
   if(a==='pname'&&p)p.name=el.value;
   else if(a==='pth'&&p){if(el.value)p.th=el.value;else delete p.th}
   else if((a==='pw'||a==='ph')&&p&&v>0){const b=bbox(p.pts),w=a==='pw'?v:b.w,h=a==='ph'?v:b.h;p.pts=[[b.x,b.y],[b.x+w,b.y],[b.x+w,b.y+h],[b.x,b.y+h]]}
+  else if((a==='px'||a==='py')&&p){const b=bbox(p.pts);movePiece(p,a==='px'?num(el.value)-b.x:0,a==='py'?num(el.value)-b.y:0)}
   else if(a==='etype'&&p)p.edges[+el.dataset.i]=el.value;
   else if(a==='ctype'&&c){c.type=el.value;c.w=CUT[c.type].w;c.h=CUT[c.type].h}
   else if(a==='cw'&&c&&v>0)c.w=v;else if(a==='ch'&&c&&v>0)c.h=v;else if(a==='cnote'&&c)c.note=el.value;
@@ -313,7 +330,7 @@ const photoBtn=(kind,multi)=>`<label class="btn">📷 ${multi?'Add photos':'Take
 function modal(title,body,foot,wide){$('#modal').innerHTML=`<div class="ov ${wide?'wide':''}" data-act="closeModal" data-bg="1"><div class="mdl"><div class="mh"><b>${title}</b><button class="x" data-act="closeModal">✕</button></div><div class="mb">${body}</div>${foot?`<div class="mf">${foot}</div>`:''}</div></div>`}
 const closeModal=()=>{$('#modal').innerHTML=''};
 const steps=s=>{const n={ordered:1,arrived:2,in_stock:3,used:3}[s]||0;return `<span class="steps"><i class="${n>=1?'d':''}">Ordered</i>›<i class="${n>=2?'d':''}">Arrived</i>›<i class="${n>=3?'d':''}">Scanned in</i></span>`};
-const slabChip=s=>({ordered:'<span class="badge b-bad">On order</span>',arrived:'<span class="badge b-warn">Arrived – not scanned</span>',in_stock:'<span class="badge b-ok">In stock</span>',used:'<span class="badge">Used</span>'}[s.status]);
+const slabChip=s=>({ordered:'<span class="badge b-bad">On order</span>',arrived:'<span class="badge b-warn">Arrived – not scanned</span>',in_stock:'<span class="badge b-ok">In stock</span>',used:'<span class="badge">Used</span>'}[s.status])+matchBadge(s);
 
 /* ============ role / nav ============ */
 function go(page,id){U.page=page;U.id=id||null;U.fresh=true;render()}
@@ -322,12 +339,12 @@ function header(){
  return `<header><div class="brand">SLABSTONE<small>Shop floor</small></div><nav></nav>
  ${['manager','shopmgr','salesmgr'].includes(S.role)?`<button class="btn sm" data-act="showAlerts">🔔 ${alerts().length}</button>`:''}<label class="small" style="color:#a8a29e">Viewing as&nbsp;<select data-ch="role">${ROLES.map(x=>`<option value="${x.id}" ${x.id===S.role?'selected':''}>${x.n}</option>`).join('')}</select></label><button class="btn sm" data-act="resetDemo" title="Reset demo data">⟲</button></header>${U.mem?'<div style="background:#fef3c7;padding:6px 18px;font-size:12px">Browser storage unavailable — changes will not be kept after closing.</div>':''}`;
 }
-const ICON={quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',van:'🚐',inv:'📦'};
+const ICON={quotes:'📝',tpl:'📐',prog:'💻',cut:'🪚',pol:'✨',inst:'🚚',pay:'💵',issues:'⚠️',dsales:'📈',dshop:'🏭',rout:'🗓',sched:'📅',van:'🚐',inv:'📦'};
 function tileCounts(){
  const J=S.jobs,c={};
  c.quotes=visibleQuotes().filter(q=>q.status!=='job').length;c.tpl=J.filter(j=>j.stage==='template'&&j.deposit!==false).length;c.prog=J.filter(j=>j.stage==='program').length;c.cut=J.filter(j=>j.stage==='cut').length;
  c.pol=J.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)).length;c.inst=J.filter(j=>j.stage==='install'&&j.paid).length;
- c.pay=J.filter(j=>j.deposit===false||(j.stage==='install'&&!j.paid)).length;c.issues=S.issues.filter(i=>i.status==='open').length;c.inv=S.slabs.filter(s=>s.status==='arrived').length;
+ c.pay=J.filter(j=>j.deposit===false||(j.stage==='install'&&!j.paid)).length;c.issues=S.issues.filter(i=>i.status==='open').length;c.inv=S.slabs.filter(s=>s.status==='arrived'||(s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered')).length;
  c.rout=S.tasks.filter(t=>['due','overdue'].includes(taskStatus(t))).length;c.van=S.van.items.filter(i=>!i.tool&&i.have<i.min).length+(!S.van.lastCheck||S.van.lastCheck<lastFri(Date.now())?1:0);c.dshop=alerts().length;
  return c}
 const placeholder='<div class="empty"><div><b style="font-size:17px;color:var(--ink)">Nothing open</b><br>Pick an item from the list — it opens here.</div></div>';
@@ -453,7 +470,7 @@ function pgTplJob(){
  <div class="g2"><div>
   <div class="card"><div class="row sb"><h2>Checklist</h2><span class="muted small">${done}/${j.checklist.length}</span></div><div class="bar" style="margin-bottom:8px"><div style="width:${j.checklist.length?done/j.checklist.length*100:0}%"></div></div>
    ${j.checklist.map((c,i)=>`<div class="chk ${c.done?'done':''}" style="flex-wrap:wrap"><input type="checkbox" data-f="j.checklist.${i}.done" data-re="1" ${c.done?'checked':''}><span style="flex:1">${esc(c.t)}</span><button class="btn sm" style="padding:1px 6px;font-size:11px" title="Add a note" data-act="tplNote" data-i="${i}">📝${c.note?' ✓':''}</button>${c.note||c.open?`<input data-f="j.checklist.${i}.note" value="${esc(c.note||'')}" placeholder="Note for this step…" style="flex-basis:100%;margin-left:28px;font-size:12px;padding:4px 7px">`:''}</div>`).join('')}</div>
-  <div class="card"><div class="row sb"><h2>Template photos</h2>${photoBtn('tpl',1)}</div><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
+  ${mfilesCard(j)}<div class="card"><div class="row sb"><h2>Template photos</h2>${photoBtn('tpl',1)}</div><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"><button class="btn sm danger" data-act="rmPhoto" data-i="${i}">✕</button></div>`).join('')||'<span class="muted">No photos yet.</span>'}</div>
    <label class="f" style="margin-top:12px">Templator notes</label><textarea data-f="j.tplNotes" placeholder="Field changes, wall out of square, etc.">${esc(j.tplNotes)}</textarea></div></div>
  <div><div class="card"><h2>Drawing — edit as you measure</h2><p class="small muted">Use ⬚ Cutouts to add a sink, cooktop or garbage, drag to move, and set the exact size and model in the side box. Also fix piece sizes and edge types.</p><div data-sketch="jt"></div></div>
   <div class="card"><h2>Salesman’s info</h2>${infoBlock(j)}</div></div></div>`;
@@ -464,7 +481,7 @@ function infoBlock(j){
 }
 
 /* ============ slab readiness (shared 3/4) ============ */
-function slabState(j){const ss=j.slabs.map(slabOf).filter(Boolean);return{ss,ready:ss.length>0&&ss.every(s=>s.status==='in_stock'||s.status==='used')}}
+function slabState(j){const ss=j.slabs.map(slabOf).filter(Boolean);return{ss,ready:ss.length>0&&ss.every(s=>(s.status==='in_stock'||s.status==='used')&&(!s.matchReq||s.matched))}}
 
 /* ============ STATION 3 — PROGRAMMING ============ */
 function pgProgList(){
@@ -481,9 +498,9 @@ function pgProgJob(){
  const j=getJob(U.id);if(!j||j.stage!=='program'){U.id=null;return pgProgList()}
  const r=slabState(j);
  return `<button class="btn sm" data-act="nav" data-p="prog">← Queue</button>${returnBanner(j)}
- <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
- ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?'Every slab must be ordered, arrived and scanned in.':'No slab is assigned to this job.'}</div>`}
- <div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
+ <div class="row sb" style="margin:10px 0"><div><h1>Job ${esc(jt(j))}</h1><p class="sub" style="margin:0">Programming</p></div><div class="row"><button class="btn" data-act="printLabels">🏷 Print labels</button><button class="btn ok" data-act="completeProg" ${r.ready&&j.sketch.pieces.length&&matchOk(j)?'':'disabled'}>✔ Programmed → Cutting table</button></div></div>
+ ${r.ready?'':`<div class="card" style="border-color:#f59e0b;background:#fffbeb"><b>Can't start cutting yet.</b> ${r.ss.length?`Every slab must be ordered, arrived and scanned in${r.ss.some(s=>s.matchReq&&!s.matched)?' — and MATCH-scanned by receiving':''}.`:'No slab is assigned to this job.'}</div>`}
+ ${matchCard(j)}${(j.mfiles||[]).length?progFilesCard(j):''}<div class="card"><div class="row sb"><h2>Slabs for this job</h2><button class="btn" data-act="pickSlab">＋ Assign / change slab</button></div>
   ${r.ss.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · <b>${esc(s.th||'?')}</b> ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)}</div></div><div style="width:45%"><label class="f">Instructions for table operator (this slab)</label><input data-f="j.prog.slabNotes.${s.id}" value="${esc(j.prog.slabNotes[s.id]||'')}" placeholder="e.g. keep veining running left to right"></div></div>`).join('')||'<p class="muted">None assigned.</p>'}</div>
  <div class="card"><div class="row sb"><h2>Drawing — edit to match how it will be cut</h2><span class="muted small"><b data-live="pcount"></b> pieces</span></div><p class="small muted">Select a rectangle and use “Split into pieces” to cut it into several slabs-worth of parts. Labels renumber automatically.</p><div data-sketch="jp"></div></div>
  <div class="card"><h2>Pieces & labels</h2><div data-live="pieces"></div></div>
@@ -539,7 +556,7 @@ function pgInv(){
   b=`<div class="row sb"><p class="small muted">${seeAll()?'Messages for every salesman’s customers.':'Only messages to <b>your</b> customers are shown.'} Each completed step queues a message in the customer's preferred channel — copy it, send it, then mark it sent. (Automatic sending is not wired up yet.)</p>${seeAll()?`<select data-ch="msf" style="width:200px"><option value="all">All salesmen</option>${ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>`<option value="${r.id}" ${U.msf===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}</div>`+(myMsgs().slice().reverse().map(m=>`<div class="card"><div class="row sb"><b>#${m.num} · ${esc(m.name)} → ${CH[m.ch]}: ${esc(m.to)}</b> <span class="muted small">· ${esc(ownerName(msgOwner(m)))}</span><span class="muted small">${dt(m.t)}</span></div><pre class="msg" id="m-${m.id}">${esc(m.text)}</pre><div class="row"><button class="btn sm" data-act="copyText" data-t="m-${m.id}">Copy</button>${m.sent?'<span class="badge b-ok">Sent</span>':`<button class="btn sm pri" data-act="markMsg" data-id="${m.id}">Mark sent</button>`}</div></div>`).join('')||'<div class="card muted">No messages yet.</div>');
  }else{
   const inc=S.slabs.filter(s=>s.status==='ordered'||s.status==='arrived');
-  b=`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
+  b=matchWaitCard()+`<div class="card"><h2>Scan a slab in</h2><p class="small muted">Slabs only become available to programming once they’ve been scanned into stock. Scan the barcode (or type the slab ID) and press Enter.</p><div class="row"><input id="scanin" placeholder="Slab ID e.g. SL-1006" style="max-width:300px" data-enter="scanIn"><button class="btn pri" data-act="scanIn">Scan in</button></div></div>
   <div class="card"><h2>Incoming slabs</h2>${inc.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} ${s.res?'· for '+esc(s.res):''}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${s.status==='ordered'?`<button class="btn sm" data-act="slabArrived" data-id="${s.id}">Mark arrived</button>`:''}<button class="btn sm pri" data-act="slabIn" data-id="${s.id}">Scan in → stock</button></div></div>`).join('')||'<p class="muted">Nothing incoming.</p>'}</div>`;
  }
  return `<h1>Inventory & Receiving</h1><p class="sub">Browse stock, price lists, and receive slabs</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-act="invtab" data-k="${k}">${l}</button>`).join('')}</div>${b}`;
@@ -549,7 +566,7 @@ function addSlabModal(forDoc){
   <div><label class="f">Material / color</label><input id="ns-mat" placeholder="e.g. Calacatta Gold"></div><div><label class="f">Type</label><select id="ns-type"><option>Quartz</option><option>Granite</option><option>Quartzite</option><option>Marble</option><option>Porcelain</option><option>Other</option></select></div>
   <div><label class="f">Width (in)</label><input id="ns-w" type="number" value="126"></div><div><label class="f">Height (in)</label><input id="ns-h" type="number" value="63"></div>
   <div><label class="f">Thickness</label><select id="ns-th"><option>3cm</option><option>2cm</option><option>1.2cm</option><option>4cm</option></select></div><div><label class="f">Status</label><select id="ns-st"><option value="ordered">On order</option><option value="arrived">Arrived</option><option value="in_stock">In stock (scanned)</option></select></div>
-  <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div></div>${forDoc?orderFields({}):''}`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
+  <div style="grid-column:1/-1"><label class="f">Location / rack</label><input id="ns-loc"></div><div style="grid-column:1/-1"><label class="chk" style="border:0"><input type="checkbox" id="ns-match"><span><b>Needs MATCH scan</b> (the big scanner) before it can be programmed</span></label></div></div>${forDoc?orderFields({}):''}`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="saveSlab" data-doc="${forDoc?1:''}">${forDoc?'Order & add to this '+(U.page==='quotes'?'quote':'job'):'Save'}</button>`);
  if(forDoc)$('#ns-st').value='ordered';
 }
 
@@ -622,7 +639,7 @@ const A={
  rmPhoto:d=>{const j=getJob(U.id);j.photos.splice(+d.i,1);save();render()},
  compare:()=>{const j=getJob(U.id);U.cmp=0;compareModal(j)},
  cmpPick:d=>{U.cmp=+d.i;compareModal(getJob(U.id))},
- completeTpl:()=>{const j=getJob(U.id),left=j.checklist.filter(c=>!c.done).length;modal('Template complete?',`<p>${left?`<b>${left} checklist item(s) are still unchecked.</b> `:''}${j.photos.length?'':'<b>No template photos uploaded.</b> '}Send this job to Programming?</p>`,'<button class="btn" data-act="closeModal">Not yet</button><button class="btn pri" data-act="doTpl">Send to programming</button>')},
+ completeTpl:()=>{const j=getJob(U.id);if((j.mfiles||[]).length>1&&j.mfiles.some(f=>!(f.name||'').trim()))return modal('Name your files',`<p>You uploaded ${j.mfiles.length} measured files — each one needs a name before you can finish the template.</p>`,'<button class="btn" data-act="closeModal">OK</button>');const left=j.checklist.filter(c=>!c.done).length;modal('Template complete?',`<p>${left?`<b>${left} checklist item(s) are still unchecked.</b> `:''}${j.photos.length?'':'<b>No template photos uploaded.</b> '}Send this job to Programming?</p>`,'<button class="btn" data-act="closeModal">Not yet</button><button class="btn pri" data-act="doTpl">Send to programming</button>')},
  doTpl:()=>{const j=getJob(U.id);if(j.returned){closeModal();return resolveReturn(j)}j.stage='program';j.progAt=Date.now();notify(j,'templated');save();closeModal();go('tpl');toast('Sent to programming')},
  completeProg:()=>{const j=getJob(U.id);if(j.returned)return resolveReturn(j);j.stage='cut';j.cutAt=Date.now();j.slabs.forEach(id=>cs(j,id));notify(j,'programmed');save();go('prog');toast('Sent to cutting table')},
  printLabels:()=>printLabels(getJob(U.id)),
@@ -634,7 +651,7 @@ const A={
  /* inventory */
  invtab:d=>{U.tab=d.k;render()},
  addInvSlab:()=>addSlabModal(false),
- saveSlab:d=>{const mat=$('#ns-mat').value.trim();if(!mat)return toast('Enter a material');const s={id:'SL-'+(++S.seq.s),mat,type:$('#ns-type').value,w:num($('#ns-w').value),h:num($('#ns-h').value),th:$('#ns-th').value,status:$('#ns-st').value,loc:$('#ns-loc').value,rem:false,res:null,photo:null};S.slabs.push(s);
+ saveSlab:d=>{const mat=$('#ns-mat').value.trim();if(!mat)return toast('Enter a material');const s={id:'SL-'+(++S.seq.s),mat,type:$('#ns-type').value,w:num($('#ns-w').value),h:num($('#ns-h').value),th:$('#ns-th').value,status:$('#ns-st').value,loc:$('#ns-loc').value,rem:false,res:null,photo:null,matchReq:$('#ns-match').checked};S.slabs.push(s);
   if(d.doc){const doc=curDoc();doc.slabs.push(s.id);s.res='#'+doc.num;if(doc.log)qlog(doc,'Ordered slab '+s.id);s.order=Object.assign({actual:null,processed:false,checked:false,orderedAt:Date.now(),qid:doc.qid||doc.id},readOrder())}save();closeModal();render()},
  slabArrived:d=>{slabOf(d.id).status='arrived';save();render()},
  slabIn:d=>scanInModal(d.id),
@@ -647,7 +664,7 @@ const A={
 function compareModal(j){
  const p=j.photos;
  modal('Salesman’s info vs. templator’s photos',`<div class="g2"><div><h3>Salesman</h3>${svgFull(j.sketch,0)}<div style="margin-top:10px">${infoBlock(j)}</div></div>
-  <div><h3>Templator</h3>${p.length?`<img src="${p[U.cmp].src}" style="width:100%;border-radius:10px;border:1px solid var(--line)"><div class="photos" style="margin-top:8px">${p.map((x,i)=>`<div class="ph"><img src="${x.src}" data-act="cmpPick" data-i="${i}" style="${i===U.cmp?'outline:3px solid var(--acc)':''}"></div>`).join('')}</div>`:'<p class="muted">No template photos uploaded yet.</p>'}${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}</div></div>`,'<button class="btn" data-act="closeModal">Close</button>',true);
+  <div><h3>Templator</h3>${p.length?`<img src="${p[U.cmp].src}" style="width:100%;border-radius:10px;border:1px solid var(--line)"><div class="photos" style="margin-top:8px">${p.map((x,i)=>`<div class="ph"><img src="${x.src}" data-act="cmpPick" data-i="${i}" style="${i===U.cmp?'outline:3px solid var(--acc)':''}"></div>`).join('')}</div>`:'<p class="muted">No template photos uploaded yet.</p>'}${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}${(j.mfiles||[]).length?'<h3>Measured files</h3>'+filesList(j,false):''}</div></div>`,'<button class="btn" data-act="closeModal">Close</button>',true);
 }
 function depText(q,p){return `Hello ${q.customer.name||''},\n\nTo get quote #${q.num} on the schedule we need a ${p}% deposit of ${money(qTotal(q)*p/100)} (of ${money(qTotal(q))}).\n\nOnce received we’ll book your template.\n— ${ownerName(q.owner)}, Slabstone`}
 
@@ -691,6 +708,7 @@ function alerts(){
  if(!S.van.lastCheck||S.van.lastCheck<lastFri(now))a.push({lvl:'warn',t:'Weekly van check is due (Friday)',p:'van'});
  const od=S.tasks.filter(t=>taskStatus(t)==='overdue');if(od.length)a.push({lvl:'warn',t:`${od.length} routine task(s) overdue: ${od.map(t=>t.name).join(', ')}`,p:'rout'});
  const pc=S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').length;if(pc)a.push({lvl:'warn',t:`${pc} processed slab order(s) need a price check against the quote`,p:'pay'});
+ const mw=S.slabs.filter(s=>s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered').length;if(mw)a.push({lvl:'warn',t:`${mw} slab(s) waiting for MATCH scan`,p:'inv'});
  const wd=S.jobs.filter(j=>j.stage==='template'&&j.deposit===false).length;if(wd)a.push({lvl:'info',t:`${wd} job(s) waiting for deposit before templating`,p:'pay'});
  const wp=S.jobs.filter(j=>j.stage==='install'&&!j.paid).length;if(wp)a.push({lvl:'info',t:`${wp} job(s) ready to install but not paid`,p:'pay'});
  const st=S.quotes.filter(q=>q.status==='sent'&&now-q.updated>5*DAY).length;if(st)a.push({lvl:'info',t:`${st} sent quote(s) with no reply for 5+ days`,p:'dsales'});
@@ -807,10 +825,10 @@ A.resolveIssue=d=>{const i=S.issues.find(x=>x.id===d.id);i.status='resolved';i.r
 
 /* ============ RECEIVING: scan-in with label + location ============ */
 function scanInModal(id){const s=slabOf(id);
- modal('Scan in '+esc(s.id),`<p><b>${esc(s.mat)}</b> · ${esc(s.type)} · ${s.w}×${s.h}</p><label class="chk" style="border:0"><input type="checkbox" id="si-lab"><span>The slab has its label on it</span></label><button class="btn sm" data-act="printSlab" data-id="${s.id}">🏷 No label? Print one</button>
+ modal('Scan in '+esc(s.id),`<p><b>${esc(s.mat)}</b> · ${esc(s.type)} · ${s.w}×${s.h}</p>${s.matchReq&&!s.matched?'<div class="card" style="background:#f5f3ff;border:2px solid #6d28d9"><b>🔎 This slab must be scanned on the MATCH machine</b><label class="chk" style="border:0"><input type="checkbox" id="si-match"><span>I scanned it in MATCH</span></label></div>':''}<label class="chk" style="border:0"><input type="checkbox" id="si-lab"><span>The slab has its label on it</span></label><button class="btn sm" data-act="printSlab" data-id="${s.id}">🏷 No label? Print one</button>
  <label class="f" style="margin-top:12px">Where is it stored? (rack / bay — required)</label><input id="si-loc" value="${esc(s.loc||'')}" placeholder="e.g. Rack A-3, slot 4">`,`<button class="btn" data-act="closeModal">Cancel</button><button class="btn pri" data-act="doScanIn" data-id="${s.id}">Scan into stock</button>`)}
 Object.assign(A,{doScanIn:d=>{const s=slabOf(d.id),loc=$('#si-loc').value.trim();if(!$('#si-lab').checked)return toast('Confirm the slab has a label (print one if it doesn’t)');if(!loc)return toast('Enter where the slab is located');
-  s.status='in_stock';s.loc=loc;s.labeled=true;s.inBy=role().n;s.inAt=Date.now();save();closeModal();render();toast(s.id+' scanned into stock at '+loc)},
+  if(s.matchReq&&!s.matched&&$('#si-match')&&$('#si-match').checked){s.matched=Date.now();s.matchBy=role().n}s.status='in_stock';s.loc=loc;s.labeled=true;s.inBy=role().n;s.inAt=Date.now();save();closeModal();render();toast(s.id+' scanned into stock at '+loc)},
  printSlab:d=>{const s=slabOf(d.id);$('#print').innerHTML=`<div class="row noprint" style="margin-bottom:12px"><button class="btn pri" data-act="doPrint">🖨 Print</button><button class="btn" data-act="closePrint">Close</button></div><div class="lbls"><div class="lbl"><div class="lh"><b>${esc(s.mat)}</b><div class="num">${esc(s.id)}</div></div><div>${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</div></div></div>`;$('#print').style.display='block'}});
 
 /* ============ SHOP STOCK table ============ */
@@ -908,7 +926,7 @@ function pgDShop(){
  const board=['template','program','cut','polish','install'].map(s=>`<div class="col"><h4>${STAGE_N[s]} (${act.filter(j=>j.stage===s).length})</h4>${act.filter(j=>j.stage===s).map(j=>`<div class="jc" ${now-since(j)>3*DAY?'style="border-color:#ef4444"':''}><b>${esc(jt(j))}</b><div class="muted">${ago(since(j))} here${j.returned?' · ⚠ returned':''}${s==='template'&&j.deposit===false?' · no deposit':''}${s==='install'&&!j.paid?' · unpaid':''}</div></div>`).join('')}</div>`).join('');
  const where=act.map(j=>{const ps=j.sketch.pieces,P=j.pol&&j.pol.pieces||{},cs2=j.cut&&j.cut.slabs||{};return `<tr><td><b>${esc(jt(j))}</b></td><td>${STAGE_N[j.stage]}${j.returned?' ⚠':''}</td><td>${j.slabs.map(id=>{const s=slabOf(id),c=cs2[id];return s?`<div class="small">${esc(id)} ${c&&c.done?'<span class="badge b-ok">cut</span>':c&&c.scanned?'<span class="badge b-warn">on table</span>':slabChip(s)}</div>`:''}).join('')}</td><td>${j.polishAt?`${Object.keys(P).length}/${ps.length} polished`:'—'}</td><td>${ago(since(j))}</td></tr>`}).join('');
  return `<h1>Shop dashboard</h1><p class="sub">Where every job, slab and piece is right now</p>
- <div class="kpis">${k(act.length,'Active jobs')}${k(act.filter(j=>j.stage==='template').length,'Waiting to template')}${k(act.filter(j=>['cut','polish'].includes(j.stage)).length,'In cutting / polishing')}${k(act.filter(j=>j.stage==='install').length,'Waiting to install')}${k(S.slabs.filter(s=>s.status==='arrived').length,'Slabs to scan in')}${k(S.issues.filter(i=>i.status==='open').length,'Open issues')}${k(tdue.length,'Routine tasks due')}${k(S.items.filter(i=>i.qty<=i.min).length,'Low-stock items')}</div>
+ <div class="kpis">${k(act.length,'Active jobs')}${k(act.filter(j=>j.stage==='template').length,'Waiting to template')}${k(act.filter(j=>['cut','polish'].includes(j.stage)).length,'In cutting / polishing')}${k(act.filter(j=>j.stage==='install').length,'Waiting to install')}${k(S.slabs.filter(s=>s.status==='arrived').length,'Slabs to scan in')}${k(S.slabs.filter(s=>s.matchReq&&!s.matched&&s.status!=='used').length,'Slabs awaiting MATCH')}${k(S.issues.filter(i=>i.status==='open').length,'Open issues')}${k(tdue.length,'Routine tasks due')}${k(S.items.filter(i=>i.qty<=i.min).length,'Low-stock items')}</div>
  ${al.length?`<div class="card"><h2>🔔 Needs attention</h2>${al.map(x=>`<div class="item" data-act="alertGo" data-p="${x.p}"><span>${x.lvl==='bad'?'🔴':x.lvl==='warn'?'🟠':'🔵'} ${esc(x.t)}</span><span class="muted small">open ›</span></div>`).join('')}</div>`:''}
  <div class="card"><h2>Pipeline</h2><div class="board">${board}</div><p class="small muted">Red outline = in the same station for 3+ days. Use each station’s queue to reorder (▲▼).</p></div>
  <div class="card" style="overflow:auto"><h2>Where are the slabs and pieces?</h2><table><tr><th>Address</th><th>Station</th><th>Slabs</th><th>Pieces</th><th>Time in station</th></tr>${where||'<tr><td colspan="5" class="muted">No active jobs.</td></tr>'}</table></div>
@@ -959,11 +977,12 @@ function pgQuotes(){
  ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
 Object.assign(A,{addArea:()=>{const q=getQuote(U.id),n=newQuote();n.owner=q.owner;n.pid=qpid(q);q.pid=qpid(q);n.customer=JSON.parse(JSON.stringify(q.customer));n.area='New area';n.log=[{t:Date.now(),x:'Area added to project (from #'+q.num+')'}];save();go('quotes',n.id)}});
 /* slab orders */
-const orderFields=o=>`<h3>Order details</h3><div class="grid"><div><label class="f">Who ordered it?</label><select id="oo-by"><option value="shop" ${o.by!=='client'?'selected':''}>Slabstone orders it (general order)</option><option value="client" ${o.by==='client'?'selected':''}>The client ordered it</option></select></div><div><label class="f">Supplier</label><input id="oo-sup" value="${esc(o.supplier||'')}"></div><div><label class="f">PO / order #</label><input id="oo-po" value="${esc(o.po||'')}"></div><div><label class="f">Expected slab cost ($) the quote assumed</label><input id="oo-exp" type="number" value="${o.expected||''}"></div></div>`;
-const readOrder=()=>({by:$('#oo-by').value,supplier:$('#oo-sup').value,po:$('#oo-po').value,expected:num($('#oo-exp').value)});
-function orderLine(s){const o=s.order;if(!o)return s.status==='in_stock'?'':'<div class="small muted">No order details yet</div>';
+const orderFields=o=>`<h3>Order details</h3><div class="grid"><div><label class="f">Who ordered it?</label><select id="oo-by"><option value="shop" ${o.by!=='client'?'selected':''}>Slabstone orders it (general order)</option><option value="client" ${o.by==='client'?'selected':''}>The client ordered it</option></select></div><div><label class="f">Supplier</label><input id="oo-sup" value="${esc(o.supplier||'')}"></div><div><label class="f">PO / order #</label><input id="oo-po" value="${esc(o.po||'')}"></div><div><label class="f">Expected slab cost ($) the quote assumed</label><input id="oo-exp" type="number" value="${o.expected||''}"></div><div><label class="f">Expected arrival date</label><input id="oo-eta" type="date" value="${esc(o.eta||'')}"></div></div>`;
+const readOrder=()=>({by:$('#oo-by').value,supplier:$('#oo-sup').value,po:$('#oo-po').value,expected:num($('#oo-exp').value),eta:$('#oo-eta').value});
+function orderLine(s){return matchBadge(s)+orderLine0(s)}
+function orderLine0(s){const o=s.order;if(!o)return s.status==='in_stock'?'':'<div class="small muted">No order details yet</div>';
  return `<div class="small">🧾 ${o.by==='client'?'Ordered by client':'Ordered by Slabstone'} · ${esc(o.supplier||'supplier ?')}${o.po?' · PO '+esc(o.po):''}${o.by==='shop'?' · expected '+money(o.expected||0):''}${o.processed?` · <b>invoice ${money(o.actual||0)}</b>`:''} ${o.processed&&o.by==='shop'?(o.checked?'<span class="badge b-ok">price checked</span>':'<span class="badge b-warn">price not checked</span>'):''}</div>`}
-const orderBtns=(s,ro)=>ro?'':`<button class="btn sm" data-act="orderInfo" data-id="${s.id}">${s.order?'Order details':'Mark ordered'}</button>${s.order&&!s.order.processed?`<button class="btn sm" data-act="orderActual" data-id="${s.id}">Order processed…</button>`:''}`;
+const orderBtns=(s,ro)=>ro?'':`<button class="btn sm ${s.matchReq?'pri':''}" data-act="togMatch" data-id="${s.id}">${s.matchReq?'✔ MATCH scan required':'Needs MATCH scan?'}</button><button class="btn sm" data-act="orderInfo" data-id="${s.id}">${s.order?'Order details':'Mark ordered'}</button>${s.order&&!s.order.processed?`<button class="btn sm" data-act="orderActual" data-id="${s.id}">Order processed…</button>`:''}`;
 function priceBanner(q,ro){return q.slabs.map(slabOf).filter(s=>s&&s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop').map(s=>{const v=(s.order.actual||0)-(s.order.expected||0);return `<div class="card" style="background:#fffbeb;border-color:#f59e0b"><b>💲 Price check — ${esc(s.id)} ${esc(s.mat)}</b><p>Expected slab cost ${money(s.order.expected||0)}; the order came back at ${money(s.order.actual||0)} → <b>${v>0?'+':''}${money(v)}</b> ${v===0?'(no change)':v>0?'(more than we quoted)':'(less than we quoted)'}.</p>${ro?'':`<div class="row">${v?`<button class="btn pri" data-act="priceAdjust" data-id="${s.id}">Adjust quote by ${v>0?'+':''}${money(v)} & tell the customer</button>`:''}<button class="btn" data-act="priceKeep" data-id="${s.id}">${v?'Keep quote price as is':'Confirm price matches'}</button></div>`}</div>`}).join('')}
 const orderQuote=s=>(s.order&&getQuote(s.order.qid))||S.quotes.find(q=>q.slabs.includes(s.id));
 function ordersCard(){
@@ -1033,10 +1052,105 @@ function pgTplDone(j){
  return `<button class="btn sm" data-act="nav" data-p="tpl">← Close</button>${j.returned?returnBanner(j):''}
  <div class="row sb" style="margin:10px 0"><div><h1>${esc(jt(j))}</h1><p class="sub" style="margin:0">Completed template · ${dt(j.progAt)} · now in ${STAGE_N[j.stage]} · salesman ${esc(ownerName(j.owner))}</p></div><button class="btn" data-act="compare">⇆ Compare photos with salesman info</button></div>
  <div class="g2"><div><div class="card"><h2>Checklist (${j.checklist.filter(c=>c.done).length}/${j.checklist.length})</h2>${j.checklist.map(c=>`<div class="chk ${c.done?'done':''}" style="flex-wrap:wrap"><input type="checkbox" disabled ${c.done?'checked':''}><span style="flex:1">${esc(c.t)}</span>${c.note?`<div class="small" style="flex-basis:100%;margin-left:28px;background:#fffbeb;border-radius:6px;padding:3px 8px">📝 ${esc(c.note)}</div>`:''}</div>`).join('')}</div>
-  <div class="card"><h2>Photos</h2><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"></div>`).join('')||'<span class="muted">No photos.</span>'}</div>${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}</div></div>
+  <div class="card"><h2>Measured files</h2>${filesList(j,false)}</div><div class="card"><h2>Photos</h2><div class="photos">${j.photos.map((p,i)=>`<div class="ph"><img src="${p.src}" data-act="viewPhoto" data-i="${i}"></div>`).join('')||'<span class="muted">No photos.</span>'}</div>${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}</div></div>
  <div><div class="card"><h2>Drawing — editable</h2><p class="small muted">Add, move or resize cutouts, change sizes and edges. Changes save automatically.</p><div data-sketch="jt"></div></div><div class="card"><h2>Salesman’s info</h2>${infoBlock(j)}</div></div></div>`}
 Object.assign(A,{tplTab:d=>{U.tplTab=d.k;U.id=null;render()}});
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.ch==='tplq'){U.tplq=el.value;render();const i=$('[data-ch=tplq]');if(i){i.focus();i.setSelectionRange(99,99)}}});
+/* ============ MATCH scanner flag ============ */
+function matchBadge(s){return s.matchReq?(s.matched?' <span class="badge b-ok">MATCH scanned</span>':' <span class="badge b-bad">MATCH scan needed</span>'):''}
+const matchSlabs=j=>(j.slabs||[]).map(slabOf).filter(s=>s&&s.matchReq);
+const matchOk=j=>matchSlabs(j).every(s=>j.prog&&j.prog.matchDone&&j.prog.matchDone[s.id]);
+function matchCard(j){const ms=matchSlabs(j);if(!ms.length)return'';
+ return `<div class="card" style="border:2px solid #6d28d9;background:#f5f3ff"><h2>🔎 This job needs MATCH</h2><p class="small">The salesman flagged these slabs for the MATCH scanner. Receiving scans them in MATCH first; once scanned, lay out and match the pieces, then tick them off.</p>${ms.map(s=>`<label class="chk"><input type="checkbox" data-f="j.prog.matchDone.${s.id}" data-re="1" ${j.prog&&j.prog.matchDone&&j.prog.matchDone[s.id]?'checked':''} ${s.matched?'':'disabled'}><span><b>${esc(s.id)}</b> ${esc(s.mat)} — ${s.matched?'MATCH-scanned '+dt(s.matched)+' · I matched / laid out the pieces':'<b style="color:#b91c1c">waiting for receiving to MATCH-scan it</b>'}</span></label>`).join('')}</div>`}
+function matchWaitCard(){
+ const w=S.slabs.filter(s=>s.matchReq&&!s.matched&&s.status!=='used');
+ return `<div class="card" style="border:2px solid #6d28d9;background:#f5f3ff"><h2>🔎 Waiting for MATCH scan (${w.length})</h2><p class="small muted">Salesman flagged these slabs. They can’t be programmed until they have been scanned on the MATCH machine.</p>${w.map(s=>`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${s.w}×${s.h} · ${esc(s.th||'')} ${s.loc?'· '+esc(s.loc):''}</span><div>${steps(s.status)} ${s.status==='ordered'?'<span class="small muted">not here yet</span>':''}</div></div><button class="btn pri" data-act="matchDone" data-id="${s.id}" ${s.status==='ordered'?'disabled':''}>Scanned in MATCH ✔</button></div>`).join('')||'<p class="muted">Nothing waiting for MATCH.</p>'}</div>`}
+Object.assign(A,{togMatch:d=>{const s=slabOf(d.id);s.matchReq=!s.matchReq;if(!s.matchReq){delete s.matched}const q=U.page==='quotes'&&U.id?getQuote(U.id):null;if(q)qlog(q,`${s.id} ${s.matchReq?'flagged for MATCH scan':'MATCH flag removed'}`);save();render()},
+ matchDone:d=>{const s=slabOf(d.id);s.matched=Date.now();s.matchBy=role().n;save();render();toast(s.id+' MATCH-scanned — programmer can proceed')}});
+/* programmer queue split: MATCH vs cut */
+function pgProgList(){
+ const js=S.jobs.filter(j=>j.stage==='program').map(j=>({j,r:slabState(j),m:matchSlabs(j)})).sort((a,b)=>b.r.ready-a.r.ready||qkey(a.j,'program')-qkey(b.j,'program'));
+ const M=js.filter(x=>x.m.length),C=js.filter(x=>!x.m.length),jl=M.concat(C).map(x=>x.j);
+ const row=({j,r,m})=>`<div class="item ${r.ready?'':'dim'}" data-act="openJob" data-p="prog" data-id="${j.id}"><div><b>${esc(jt(j))}</b><div class="small muted">${j.sketch.pieces.length} pieces · templated ${dt(j.progAt)}</div><div style="margin-top:4px">${r.ss.map(s=>`<span class="small">${esc(s.id)} ${esc(s.th||'')} </span>${steps(s.status)}${matchBadge(s)}`).join('<br>')||'<span class="badge b-bad">No slab assigned</span>'}</div></div><div class="row">${mvBtns('program',jl,jl.indexOf(j))}${r.ready?'<span class="badge b-ok">Ready to program</span>':m.some(s=>!s.matched)&&r.ss.every(s=>s.status==='in_stock'||s.status==='used')?'<span class="badge b-bad">Waiting on MATCH scan</span>':'<span class="badge b-warn">Waiting on slabs</span>'}</div></div>`;
+ return `<h1>Programming queue</h1><p class="sub">Station 3 · Jobs can only be completed once every slab is in stock — and MATCH-scanned if flagged</p>
+ <h3>🔎 MATCH — slabs to MATCH-scan / match (${M.length})</h3>${M.map(row).join('')||'<div class="card muted">No jobs need MATCH.</div>'}
+ <h3>✂ Cut — straight programming (${C.length})</h3>${C.map(row).join('')||'<div class="card muted">Nothing here yet. Jobs arrive when the templator finishes.</div>'}`}
+/* ============ SEAM geometry ============ */
+function inPoly(pt,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function clipPoly(pts,edges,axis,c,low){
+ const inside=p=>low?p[axis]<=c+1e-9:p[axis]>=c-1e-9,out=[],oe=[],n=pts.length;
+ const X=(a,b)=>{const t=(c-a[axis])/(b[axis]-a[axis]),r=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];r[axis]=c;return r};
+ for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],t=edges[i]||'polished',ia=inside(a),ib=inside(b);
+  if(ia&&ib){out.push(a);oe.push(t)}else if(ia&&!ib){const x=X(a,b);out.push(a);oe.push(t);out.push(x);oe.push('seam')}else if(!ia&&ib){const x=X(a,b);out.push(x);oe.push(t)}}
+ let P=out.map(p=>[Math.round(p[0]*100)/100,Math.round(p[1]*100)/100]),E=oe.slice();
+ for(let i=0;i<P.length;){const q=P[(i+1)%P.length];if(P.length>1&&Math.abs(P[i][0]-q[0])<1e-6&&Math.abs(P[i][1]-q[1])<1e-6){P.splice(i,1);E.splice(i,1)}else i++}
+ for(let i=0;i<P.length&&P.length>3;){const a=P[(i+P.length-1)%P.length],b=P[i],d=P[(i+1)%P.length];const cr=(b[0]-a[0])*(d[1]-b[1])-(b[1]-a[1])*(d[0]-b[0]);if(Math.abs(cr)<1e-6&&E[(i+P.length-1)%P.length]===E[i]){P.splice(i,1);E.splice(i,1)}else i++}
+ if(P.length<3||area(P)<1)return null;return{pts:P,edges:E}}
+const isRectPts=p=>p.length===4&&p.every((a,i)=>{const b=p[(i+1)%4];return Math.abs(a[0]-b[0])<1e-6||Math.abs(a[1]-b[1])<1e-6});
+function seamSplit(sk,d){
+ const a=d.a,b=d.b,vert=a[0]===b[0]&&a[1]!==b[1],hor=a[1]===b[1]&&a[0]!==b[0];if(!vert&&!hor)return'Drag a straight seam line across a piece';
+ const axis=vert?0:1,c=vert?a[0]:a[1],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],p=sk.pieces.find(x=>inPoly(mid,x.pts));
+ if(!p)return'Drag the seam line across a piece';
+ const A=clipPoly(p.pts,p.edges,axis,c,true),B=clipPoly(p.pts,p.edges,axis,c,false);
+ if(!A||!B)return'That line doesn’t cut through the piece';
+ const mk=(r,i)=>({id:uid(),name:p.name+(i+1),rect:isRectPts(r.pts),pts:r.pts,edges:r.edges,...(p.th?{th:p.th}:{})});
+ sk.pieces.splice(sk.pieces.indexOf(p),1,mk(A,0),mk(B,1));return''}
+/* ============ COMPANY SCHEDULE (manager) ============ */
+const ymd=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const slabEta=s=>s.order&&s.order.eta?new Date(s.order.eta+'T12:00').getTime():((s.order&&s.order.orderedAt)||Date.now())+7*DAY;
+function dayEvents(t){
+ const y=ymd(t),dow=new Date(t).getDay(),dom=new Date(t).getDate(),ev={tpl:S.jobs.filter(j=>j.tplDate===y),inst:S.jobs.filter(j=>j.instDate===y),arr:S.slabs.filter(s=>s.status==='ordered'&&s.order&&ymd(slabEta(s))===y),recv:S.slabs.filter(s=>s.inAt&&ymd(s.inAt)===y),tasks:S.tasks.filter(x=>x.freq==='daily'||(x.freq==='weekly'&&x.dow===dow)||(x.freq==='monthly'&&x.dom===dom)),act:[]};
+ const st=[['readyAt','sent to Templating','Salesman'],['progAt','template completed','Templator'],['cutAt','programmed','Programmer'],['polishAt','cutting started','Table operator'],['cutDoneAt','cutting finished','Table operator'],['polAt','polishing finished','Polisher'],['installAt','ready for install','Polisher'],['doneAt','installed','Installer']];
+ S.jobs.forEach(j=>st.forEach(([k,txt,who])=>{if(j[k]&&ymd(j[k])===y)ev.act.push({t:j[k],x:`${jt(j)} — ${txt}`,who})}));
+ S.quotes.forEach(q=>{if(ymd(q.created)===y)ev.act.push({t:q.created,x:`New quote #${q.num} ${q.customer.address||''}`,who:ownerName(q.owner)})});
+ ev.recv.forEach(s=>ev.act.push({t:s.inAt,x:`Slab ${s.id} ${s.mat} scanned in${s.loc?' → '+s.loc:''}`,who:s.inBy||'Receiving'}));
+ ev.act.sort((a,b)=>a.t-b.t);return ev}
+function pgSched(){
+ const off=U.sd||0,t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()+off);const ev=dayEvents(t.getTime()),isToday=off===0,now=Date.now();
+ const wk=weekStart(t.getTime()),strip=[...Array(7)].map((_,i)=>{const d=new Date(wk+i*DAY);d.setHours(12);const e=dayEvents(d.getTime()),n=e.tpl.length+e.inst.length+e.arr.length,o=Math.round((d.getTime()-sod(now))/DAY+ (d.getTime()>=sod(now)?0:0));const diff=Math.round((sod(d)-sod(Date.now()))/DAY);return `<button class="tile ${ymd(d)===ymd(t)?'on':''}" style="min-height:64px" data-act="schedDay" data-o="${diff}"><b>${d.toLocaleString([],{weekday:'short'})} ${d.getDate()}</b><span class="small muted">${n?n+' scheduled':'—'}</span></button>`}).join('');
+ const J=S.jobs,li=a=>a.length?a.map(x=>`<div class="small" style="padding:3px 0">${x}</div>`).join(''):'<div class="small muted">Nothing.</div>';
+ const lines=(arr,f)=>li(arr.map(f));
+ const sales=ROLES.filter(r=>/^sales\d/.test(r.id)).map(r=>{const qs=S.quotes.filter(q=>q.owner===r.id),fol=qs.filter(q=>q.status==='sent'&&now-q.updated>3*DAY),dep=qs.filter(q=>q.status==='deposit_requested');return `<div class="small"><b>${r.n}</b> — ${qs.filter(q=>q.status==='draft').length} drafts, ${fol.length} to follow up${dep.length?', '+dep.length+' deposit(s) to chase':''}</div>`}).join('');
+ const person=(icon,name,body)=>`<div class="card"><h2>${icon} ${name}</h2>${body}</div>`;
+ const live=isToday?`
+  <div class="g2">${person('📐','Templator',lines(ev.tpl,j=>'🗓 Scheduled: '+esc(jt(j)))+lines(J.filter(j=>j.stage==='template'&&j.deposit!==false),j=>'▶ Queue: '+esc(jt(j)))+(J.filter(j=>j.stage==='template'&&j.deposit===false).length?`<div class="small muted">${J.filter(j=>j.stage==='template'&&j.deposit===false).length} waiting on deposit</div>`:''))}
+  ${person('💻','Programmer',lines(J.filter(j=>j.stage==='program'),j=>{const r=slabState(j);return `${matchSlabs(j).length?'🔎 MATCH':'✂ Cut'}: ${esc(jt(j))} ${r.ready?'':'<span class="badge b-warn">waiting</span>'}`}))}
+  ${person('🪚','Table operator',lines(J.filter(j=>j.stage==='cut'),j=>'▶ '+esc(jt(j))))}
+  ${person('✨','Polisher',lines(J.filter(j=>j.polishAt&&!j.polDone&&['cut','polish'].includes(j.stage)),j=>`▶ ${esc(jt(j))} (${Object.keys((j.pol&&j.pol.pieces)||{}).length}/${j.sketch.pieces.length} done)`))}
+  ${person('🚚','Installer',lines(ev.inst,j=>'🗓 Install: '+esc(jt(j)))+lines(J.filter(j=>j.stage==='install'),j=>`${j.paid?'▶ Ready':'⏳ Unpaid'}: ${esc(jt(j))}`)+(!S.van.lastCheck||S.van.lastCheck<lastFri(now)?'<div class="small">🚐 Weekly van check due</div>':''))}
+  ${person('📦','Receiving',lines(S.slabs.filter(s=>s.status==='arrived'),s=>`Scan in: ${esc(s.id)} ${esc(s.mat)}`)+lines(S.slabs.filter(s=>s.matchReq&&!s.matched&&s.status!=='used'&&s.status!=='ordered'),s=>`🔎 MATCH scan: ${esc(s.id)} ${esc(s.mat)}`))}
+  ${person('💼','Salesmen',sales)}
+  ${person('💵','Bookkeeper',lines(J.filter(j=>j.deposit===false),j=>'Deposit due: '+esc(jt(j)))+lines(J.filter(j=>j.stage==='install'&&!j.paid),j=>'Payment due: '+esc(jt(j)))+lines(S.slabs.filter(s=>s.order&&s.order.processed&&!s.order.checked&&s.order.by==='shop'),s=>'Price check: '+esc(s.id)))}
+  </div>`:'';
+ return `<div class="row sb"><div><h1>Company schedule</h1><p class="sub">Everything happening on one day — who is doing what, what is arriving, and what got done</p></div><div class="row"><button class="btn" data-act="schedDay" data-o="${off-1}">‹ Prev</button><button class="btn" data-act="schedDay" data-o="0">Today</button><button class="btn" data-act="schedDay" data-o="${off+1}">Next ›</button></div></div>
+ <div class="card"><h2>${t.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}${isToday?' · today':''}</h2><div class="row" style="gap:8px">${strip}</div></div>
+ <div class="g2"><div class="card"><h2>📦 Arriving</h2>${lines(ev.arr,s=>`Expected: <b>${esc(s.id)}</b> ${esc(s.mat)} ${esc(s.th||'')} · ${esc(s.order.supplier||'supplier ?')} ${s.order.po?'PO '+esc(s.order.po):''}${s.matchReq?' · 🔎 MATCH':''}`)}${ev.recv.length?'<h3>Received this day</h3>'+lines(ev.recv,s=>`${esc(s.id)} ${esc(s.mat)} → ${esc(s.loc||'')} (${esc(s.inBy||'')})`):''}</div>
+ <div class="card"><h2>📐 Templates & 🚚 installs</h2>${lines(ev.tpl,j=>`📐 Template: <b>${esc(jt(j))}</b> · ${esc(j.customer.phone||'')} · salesman ${esc(ownerName(j.owner))}`)}${lines(ev.inst,j=>`🚚 Install: <b>${esc(jt(j))}</b> · ${j.sketch.pieces.length} pieces · ${j.paid?'paid':'<b style="color:#b91c1c">NOT paid</b>'}`)}</div>
+ <div class="card"><h2>🧹 Routines this day</h2>${['Shop','Office','Truck','Safety'].map(a=>{const x=ev.tasks.filter(t=>t.area===a);return x.length?`<div class="small"><b>${a}:</b> ${x.map(t=>esc(t.name)+(isToday&&taskStatus(t)==='done'?' ✅':'')).join(' · ')}</div>`:''}).join('')||'<div class="small muted">None.</div>'}</div>
+ <div class="card"><h2>✅ ${isToday?'Done so far today':'Activity'}</h2>${ev.act.map(a=>`<div class="small"><span class="muted">${new Date(a.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span> · ${esc(a.x)} <span class="muted">— ${esc(a.who)}</span></div>`).join('')||'<div class="small muted">No activity recorded.</div>'}</div></div>
+ ${isToday?'<h2 style="margin-top:6px">Who is doing what right now</h2>'+live:''}`}
+Object.assign(A,{schedDay:d=>{U.sd=+d.o;render()}});
+PAGES.sched=pgSched;
+/* ============ TEMPLATOR MEASURED FILES ============ */
+function filesList(j,edit){
+ const F=j.mfiles||[],multi=F.length>1;
+ if(!edit)return F.length?F.map((f,i)=>`<div class="item" style="cursor:default"><div><div class="small">🔒 <span class="tag" style="background:#e2e8f0">ORIGINAL</span> <b>${esc(f.name||f.fname)}</b> <span class="muted">(${esc(f.fname)} · ${Math.round(f.size/1024)} KB)</span></div>${f.note?`<div class="small">📝 ${esc(f.note)}</div>`:''}</div><button class="btn sm" data-act="getMfile" data-i="${i}">Open / download</button></div>`).join(''):'<span class="muted small">No measured files uploaded.</span>';
+ return F.map((f,i)=>`<div class="item" style="cursor:default;flex-wrap:wrap;gap:8px;${multi&&!(f.name||'').trim()?'border-color:#ef4444':''}"><div style="flex:1;min-width:200px"><div class="small">🔒 <span class="tag" style="background:#e2e8f0">ORIGINAL</span> ${esc(f.fname)} · ${Math.round(f.size/1024)} KB <span class="muted">— the file itself is locked; programmer works on a duplicate</span></div><input data-f="j.mfiles.${i}.name" data-re="1" value="${esc(f.name||'')}" placeholder="${multi?'Name (required)':'Name (optional)'}" style="margin-top:4px"><input data-f="j.mfiles.${i}.note" value="${esc(f.note||'')}" placeholder="Note about this file…" style="margin-top:4px"></div><div class="row"><button class="btn sm" data-act="getMfile" data-i="${i}">Open / download</button><button class="btn sm danger" data-act="rmMfile" data-i="${i}">✕</button></div></div>`).join('')||'<span class="muted small">No files yet.</span>'}
+function mfilesCard(j){j.mfiles=j.mfiles||[];
+ return `<div class="card"><div class="row sb"><h2>Measured files</h2><label class="btn">📎 Upload file(s)<input type="file" multiple hidden data-mfile="1"></label></div><p class="small muted">Upload the file from your measuring device (PDF, DXF, CSV, photo…). If you upload more than one, each one needs a name. Up to 2.5 MB each.</p>${filesList(j,true)}</div>`}
+Object.assign(A,{rmMfile:d=>{getJob(U.id).mfiles.splice(+d.i,1);save();render()},
+ getMfile:d=>{const f=getJob(U.id).mfiles[+d.i];try{const b=atob(f.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:f.type||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=f.fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}catch(e){toast('Could not open the file here — open the app in a normal browser tab.')}}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.mfile)return;const j=getJob(U.id);if(!j)return;j.mfiles=j.mfiles||[];
+ const files=[...el.files];Promise.all(files.map(f=>new Promise(res=>{if(f.size>2.5e6){toast(f.name+' is over 2.5 MB — too large');return res(null)}const r=new FileReader();r.onload=()=>res({id:uid(),fname:f.name,size:f.size,type:f.type,data:r.result,name:'',note:'',t:Date.now()});r.onerror=()=>res(null);r.readAsDataURL(f)}))).then(a=>{a.filter(Boolean).forEach(x=>j.mfiles.push(x));save();const y=$('.pane.detail')?$('.pane.detail').scrollTop:0;render();const d=$('.pane.detail');if(d)d.scrollTop=y})});
+/* ====== original/edited file versions ====== */
+function dlFile(f,fname){try{const b=atob(f.data.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:f.type||'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=fname||f.fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}catch(e){toast('Could not open the file here — open the app in a normal browser tab.')}}
+function progFilesCard(j){j.pfiles=j.pfiles||[];const can=j.stage==='program';
+ return `<div class="card"><h2>Templator’s measured files</h2><p class="small muted">The templator’s uploads are locked originals. Download a duplicate to work on, then upload your edited version — it is saved as a new, auto-named file and never overwrites the original.</p>${(j.mfiles||[]).map((f,i)=>{const vs=j.pfiles.filter(p=>p.of===f.id);return `<div class="item" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px"><div class="row sb"><div class="small">🔒 <span class="tag" style="background:#e2e8f0">ORIGINAL — locked</span> <b>${esc(f.name||f.fname)}</b> <span class="muted">(${esc(f.fname)})</span>${f.note?`<div>📝 ${esc(f.note)}</div>`:''}</div><div class="row"><button class="btn sm" data-act="getMfile" data-i="${i}">Download original</button><button class="btn sm" data-act="dupMfile" data-i="${i}">⧉ Download duplicate</button></div></div>${vs.map(v=>`<div class="small" style="margin-left:18px">✏️ <b>${esc(v.name)}</b> <span class="muted">(${esc(v.fname)} · ${new Date(v.t).toLocaleString()})</span> <button class="btn sm" data-act="getPfile" data-id="${v.id}">Download</button></div>`).join('')}${can?`<label class="btn sm" style="align-self:flex-start;margin-left:18px">⬆ Upload edited version<input type="file" hidden data-pfile="${f.id}"></label>`:''}</div>`}).join('')}${j.tplNotes?`<p><b>Templator notes:</b> ${esc(j.tplNotes)}</p>`:''}</div>`}
+Object.assign(A,{dupMfile:d=>{const f=getJob(U.id).mfiles[+d.i],n=f.fname.lastIndexOf('.'),nm=n>0?f.fname.slice(0,n)+' (copy)'+f.fname.slice(n):f.fname+' (copy)';dlFile(f,nm)},
+ getPfile:d=>{const f=getJob(U.id).pfiles.find(x=>x.id===d.id);if(f)dlFile(f)}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.pfile)return;const j=getJob(U.id),o=j&&(j.mfiles||[]).find(x=>x.id===el.dataset.pfile),f=el.files[0];if(!o||!f)return;
+ if(f.size>2.5e6)return toast(f.name+' is over 2.5 MB — too large');const r=new FileReader();r.onload=()=>{j.pfiles=j.pfiles||[];const v=j.pfiles.filter(p=>p.of===o.id).length+2,ext=f.name.includes('.')?f.name.slice(f.name.lastIndexOf('.')):'';
+  j.pfiles.push({id:uid(),of:o.id,fname:f.name,size:f.size,type:f.type,data:r.result,name:`${o.name||o.fname} — EDITED v${v} (programmer, not the original)`,t:Date.now()});save();render()};r.readAsDataURL(f)});
 /* ============ event wiring ============ */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.bg&&e.target!==b)return;const f=A[b.dataset.act];if(f)f(b.dataset,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){A[e.target.dataset.enter](e.target.dataset)}});
