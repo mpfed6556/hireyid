@@ -264,7 +264,14 @@ label.f { font-size: 13px; }
   .quote-actions { width: 100%; justify-content: space-between; }
   #app .quote-actions .btn.pri { font-size: 16px; }
 }
-</style>
+
+  .skbar .tb[data-v="rect"], .skbar .tb[data-v="poly"], .skbar .tb[data-v="cut"] { min-height: 43px; font-size: 15px; padding-inline: 11px; }
+  .drawing-settings, .drawing-help { color: var(--acc2); font-size: 12px; }
+  .drawing-settings summary, .drawing-help summary { cursor: pointer; padding: 7px 4px; font-weight: 650; }
+  .drawing-options { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .drawing-help p { margin: 2px 0 0; }
+  #app .drawing-settings .gn { padding: 0 5px; }
+  </style>
 </head>
 <body>
 <div id="app"></div><div id="modal"></div><div id="print" style="display:none"></div><div id="toast"></div>
@@ -386,12 +393,16 @@ function Sketcher(host,sk,o){
  function closeDraft(){if(st.draft.length>=3){const p={id:uid(),name:nextName(sk),rect:false,pts:st.draft.map(q=>[...q]),edges:st.draft.map(()=>'polished')};sk.pieces.push(p);st.sel=p.id;st.tool='select';changed()}st.draft=[];st.cur=null;all()}
  function barHTML(){
   let h='';
-  if(!o.ro)h+=o.tools.map(t=>`<button class="tb ${st.tool===t?'on':''}" data-sa="tool" data-v="${t}">${T[t]}</button>`).join('');
-  h+=`<span class="sp"></span><span class="small muted gn"></span>${o.ro?'':`<select data-sa="snap" style="width:auto;padding:4px" title="Snap size">${[[.125,'1/8"'],[.25,'1/4"'],[.5,'1/2"'],[1,'1"'],[3,'3"'],[6,'6"']].map(([v,l])=>`<option value="${v}" ${SNAP===v?'selected':''}>snap ${l}</option>`).join('')}</select>`}<button class="tb" data-sa="zin">＋</button><button class="tb" data-sa="zout">－</button><button class="tb" data-sa="fit">Fit</button>`;
-  if(!o.ro&&st.tool==='edge')h+=`<span class="brk"></span><span class="small muted">Pick a type, then click edges:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${st.edge===k?'on':''}" style="--c:${e.c}" data-sa="edge" data-v="${k}">${e.n}</button>`).join('');
+
+  const mainTools=['select','rect','poly','cut'];
+  const toolButton=t=>`<button class="tb ${st.tool===t?'on':''}" data-sa="tool" data-v="${t}">${T[t]}</button>`;
+  const advanced=o.tools.filter(t=>!mainTools.includes(t));
+  if(!o.ro)h+=o.tools.filter(t=>mainTools.includes(t)).map(toolButton).join('');
+  h+=`<span class="sp"></span><button class="tb" data-sa="zin" aria-label="Zoom in">＋</button><button class="tb" data-sa="zout" aria-label="Zoom out">－</button><button class="tb" data-sa="fit">Fit</button><details class="drawing-settings" ${!o.ro&&advanced.includes(st.tool)?'open':''}><summary>More tools</summary><div class="drawing-options">${o.ro?'':advanced.map(toolButton).join('')}<span class="small muted gn"></span>${o.ro?'':`<select data-sa="snap" style="width:auto;padding:4px" title="Snap size">${[[.125,'1/8"'],[.25,'1/4"'],[.5,'1/2"'],[1,'1"'],[3,'3"'],[6,'6"']].map(([v,l])=>`<option value="${v}" ${SNAP===v?'selected':''}>snap ${l}</option>`).join('')}</select>`}</div></details>`;
+    if(!o.ro&&st.tool==='edge')h+=`<span class="brk"></span><span class="small muted">Pick a type, then click edges:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${st.edge===k?'on':''}" style="--c:${e.c}" data-sa="edge" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='cut')h+=`<span class="brk"></span><span class="small muted">Pick a cutout, then click the drawing:</span>`+Object.entries(CUT).map(([k,e])=>`<button class="chip ${st.cut===k?'on':''}" style="--c:${e.c}" data-sa="cut" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='poly')h+=`<span class="brk"></span><label class="small"><input type="checkbox" data-sa="ortho" ${st.ortho?'checked':''}> Square corners</label><span class="small muted">Click each corner; click the first point (or Close) to finish.</span>`+(st.draft.length?`<button class="tb" data-sa="close">Close shape</button><button class="tb" data-sa="undo">Undo point</button><button class="tb" data-sa="cancel">Cancel</button>`:'');
-  if(!o.ro&&st.tool==='select')h+=`<span class="brk"></span><span class="small muted">Drag a piece to move it (cutouts on it move too; it snaps to neighbouring edges) · arrow keys nudge · Shift+arrows move 1 ft · drag the dots to reshape.</span>`;
+  if(!o.ro&&st.tool==='select')h+=`<span class="brk"></span><details class="drawing-help"><summary>Drawing help</summary><p class="small muted">Drag a piece to move it. Drag a corner dot to reshape it. Use arrow keys for small moves or Shift + arrow for one foot.</p></details>`;
   if(!o.ro&&st.tool==='seam')h+=`<span class="brk"></span><span class="small muted">Drag a straight line across a piece to add a seam — it divides the piece into two. (Horizontal or vertical.)</span>`;
   if(!o.ro&&st.tool==='rect')h+=`<span class="brk"></span><span class="small muted">Drag on the drawing to make a piece. Grid = 1 ft.</span>`;
   bar.innerHTML=h}
@@ -411,9 +422,9 @@ function Sketcher(host,sk,o){
    ${o.ro?'':'<div class="row" style="margin-top:10px"><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm danger" data-sa="del">Delete</button></div>'}`}
   const lf=edgeTotals(sk);let h=`<b>Summary</b><div class="r"><span>Pieces</span>${sk.pieces.length}</div><div class="r"><span>Area</span>${fmt(sqft(sk))} sq ft</div>`;
   const cc={};sk.cutouts.forEach(c=>cc[c.type]=(cc[c.type]||0)+1);
-  h+=`<div class="r"><span>Cutouts</span>${Object.entries(cc).map(([k,v])=>v+' '+CUT[k].n.toLowerCase()).join(', ')||'none'}</div><h3>Edge key / lineal ft</h3>`;
+  h+=`<div class="r"><span>Cutouts</span>${Object.entries(cc).map(([k,v])=>v+' '+CUT[k].n.toLowerCase()).join(', ')||'none'}</div><details class="drawing-help"><summary>Edge lengths</summary>`;
   h+=Object.entries(EDGE).map(([k,e])=>`<div class="r"><span style="min-width:130px"><i class="dot" style="background:${e.c}"></i>${e.n}</span>${lf[k]?fmt(lf[k]/12)+' ft':'<span class="muted">–</span>'}</div>`).join('');
-  return h+(o.ro?'':'<p class="small muted">Tip: use ▭ Rectangle or ⬡ Shape to draw pieces, 🖍 Edges to color each side, ⬚ Cutouts to place sinks and cooktops.</p>')}
+  return h+'</details>'}
  function all(){bar.innerHTML='';barHTML();insp.innerHTML=inspHTML();draw()}
  function draw(){
   const v=st.vb,fs=v.w/55;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
@@ -607,7 +618,7 @@ function pgQuote(){
  ${priceBanner(q,ro)}${quoteSection(q,'supplies','Installation supplies',bringCard(q,ro))}${quoteSection(q,'pricing','Pricing',`<div class="card"><div class="row sb">${ro?'':`<div class="row"><button class="btn" data-act="pickPrice">＋ From price list</button><button class="btn" data-act="addLine">＋ Custom line</button><button class="btn" data-act="areaLine">＋ Use sketch area</button></div>`}</div>
   <div class="table-scroll"><table><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:80px">Unit</th><th style="width:110px">Price</th><th style="width:110px">Line total</th><th></th></tr>
   ${q.lines.map((l,i)=>`<tr><td><input data-f="q.lines.${i}.desc" value="${esc(l.desc)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.qty" value="${l.qty}" ${d}></td><td><input data-f="q.lines.${i}.unit" value="${esc(l.unit)}" ${d}></td><td><input type="number" step=".01" data-f="q.lines.${i}.price" value="${l.price}" ${d}></td><td data-live="lt" data-i="${i}"></td><td>${ro?'':`<button class="btn sm danger" data-act="rmLine" data-i="${i}">✕</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No lines yet.</td></tr>'}</table></div>
-  <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>`, '<span class="muted small">'+money(qTotal(q))+'</span>')}
+  <div class="row sb" style="margin-top:10px"><span class="muted small">Deposit requested: ${q.dep.amt?money(q.dep.amt)+' ('+q.dep.pct+'%)':'—'}</span><span class="big">Total <span data-live="total"></span></span></div></div>`, '<span class="muted small" data-live="total">'+money(qTotal(q))+'</span>')}
  ${quoteSection(q,'notes','Templating notes',`<div class="card"><p class="small muted">Everything here becomes the templator’s checklist and is shown beside their photos.</p>
   <label class="f">General notes (sink model, overhangs, appliance specs, access…)</label><textarea data-f="q.notes" ${d}>${esc(q.notes)}</textarea>
   <h3>Extra checklist items</h3>${q.tplItems.map((t,i)=>`<div class="row" style="margin-bottom:6px"><input data-f="q.tplItems.${i}" value="${esc(t)}" ${d}>${ro?'':`<button class="btn sm danger" data-act="rmTpl" data-i="${i}">✕</button>`}</div>`).join('')}${ro?'':'<button class="btn sm" data-act="addTpl">＋ Add checklist item</button>'}</div>`)}
@@ -1157,10 +1168,10 @@ const qpid=q=>q.pid||q.id,sibs=q=>S.quotes.filter(x=>qpid(x)===qpid(q));
 const areaOf=q=>q.area||'Main area';
 function areasBar(q,ro){
  const sb=sibs(q).sort((a,b)=>a.num-b.num),tot=sb.reduce((a,x)=>a+qTotal(x),0);
- return `<div class="card"><div class="row sb"><h2>Project areas at this address</h2><span class="muted small">${sb.length} area(s) · project total <b>${money(tot)}</b></span></div>
+ return `<div class="card"><div class="row sb"><span class="muted small">${sb.length} area(s) · project total <b>${money(tot)}</b></span></div>
  <div class="row" style="margin-bottom:10px">${sb.map(x=>`<button class="tabs-chip btn ${x.id===q.id?'pri':''}" data-act="openQuote" data-id="${x.id}">#${x.num} ${esc(areaOf(x))} <span class="small">· ${QSTAT[x.status]}</span></button>`).join('')}${ro?'':'<button class="btn" data-act="addArea">＋ Add another area / room</button>'}</div>
- <div><label class="f">This area / room (Kitchen, Master bath, Outdoor kitchen…)</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div>
- <p class="small muted">Each area has its own drawing, slabs, pricing and job — do the kitchen now and the bath later. Use “New quote” on the list for a different address or client.</p></div>`}
+ <div><label class="f">Room or area name</label><input data-f="q.area" value="${esc(q.area||'')}" placeholder="Main area" ${ro?'disabled':''}></div>
+ <p class="small muted">Each room has its own drawing and price.</p></div>`}
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
  const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
@@ -1457,7 +1468,7 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.clo
 function restoreModal(){try{const m=JSON.parse(localStorage.getItem(MDKEY)||'null');if(!m||!A[m.act])return;A[m.act](m.d);const d=JSON.parse(localStorage.getItem(DRKEY)||'{}');Object.entries(d).forEach(([id,v])=>{const el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=!!v;else el.value=v});toast('Picked up where you left off')}catch(e){}}
 /* optional server copy (Vercel function /api/slabstone). Works silently without it. */
 function syncChip(){let c=$('#syncchip');if(!c){c=document.createElement('div');c.id='syncchip';c.style.cssText='position:fixed;right:10px;bottom:8px;font:11px system-ui;background:#fff;border:1px solid #d6d3d1;border-radius:99px;padding:2px 10px;z-index:50;color:#57534e';document.body.appendChild(c)}
- c.textContent={cloud:'☁ Saved to server',local:'💾 Saved on this device',busy:'☁ Saving…',err:'⚠ Server unreachable — saved on this device'}[srv.state]||'';c.title=srv.state==='local'?'Server saving is not set up yet — your work is kept in this browser.':''}
+ c.textContent={cloud:'Saved to server',local:'Saved on this device',busy:'Saving…',err:'Server unreachable · saved on this device'}[srv.state]||'';c.title=srv.state==='local'?'Server saving is not set up yet — your work is kept in this browser.':''}
 const skey=()=>{try{return localStorage.getItem('slabstone-key')||''}catch(e){return''}};
 function queuePush(){if(!srv.ok)return;clearTimeout(_pushT);srv.state='busy';syncChip();_pushT=setTimeout(push,1500)}
 async function push(){try{const body=JSON.stringify({ts:S._ts,data:JSON.stringify(S)});const r=await fetch(API,{method:'PUT',headers:{'content-type':'application/json','x-slabstone-key':skey()},body});if(r.status===401){srv.state='err';const k=prompt('Slabstone server password');if(k){localStorage.setItem('slabstone-key',k);return push()}}else if(!r.ok)throw 0;else{srv.ts=S._ts;srv.state='cloud'}}catch(e){srv.state='err'}syncChip()}
