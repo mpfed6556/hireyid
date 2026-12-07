@@ -76,7 +76,7 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .skbar .brk{flex-basis:100%;height:0}
 .skmain{display:grid;grid-template-columns:minmax(0,1fr) 270px}
 @media(max-width:860px){.skmain{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
-.skmain svg{width:100%;aspect-ratio:16/9;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}
+.skmain svg{width:100%;aspect-ratio:16/9;display:block;touch-action:none;background:#fdfcf9;outline:0;user-select:none}.skmain svg{cursor:grab}.skmain svg:active{cursor:grabbing}.skmain svg [data-k=piece]{cursor:pointer}
 .skinsp{border-left:1px solid var(--line);padding:10px;font-size:13px;background:#fff;max-height:560px;overflow:auto}
 .skinsp .r{display:flex;gap:6px;align-items:center;margin:5px 0}.skinsp .r>span{min-width:62px;color:var(--mut);font-size:12px}.skinsp input,.skinsp select{padding:4px 6px}
 .dot{box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -347,7 +347,7 @@ function newRect(sk,x,y,w,h,edges){return{id:uid(),name:nextName(sk),rect:true,p
 /* ============ sketch drawing (shared by editor, static views, labels) ============ */
 function drawSketch(sk,fs,sel,x){x=x||{};
  let h='';
- for(const p of sk.pieces)h+=`<polygon data-k="piece" data-id="${p.id}" points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="${x.fills&&x.fills[p.id]||(p.id===sel?'#f3d9b1':'#e9e2d6')}"/>`;
+ for(const p of sk.pieces)h+=`<polygon data-k="piece" data-id="${p.id}" points="${p.pts.map(q=>q.join(',')).join(' ')}" fill="${x.fills&&x.fills[p.id]||(p.id===sel?'#fbd38d':'#e9e2d6')}" ${p.id===sel?'stroke="#ea580c" stroke-width="3" vector-effect="non-scaling-stroke"':''}/>`;
  for(const c of sk.cutouts){const T=CUT[c.type]||CUT.other,s=c.id===sel;
   const shape=T.round?`<circle cx="${c.x+c.w/2}" cy="${c.y+c.h/2}" r="${Math.max(c.w,c.h)/2}" fill="${T.c}66" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`
    :`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="1.5" fill="${T.c}44" stroke="${T.c}" stroke-width="${s?4:2}" vector-effect="non-scaling-stroke"/>`;
@@ -355,6 +355,7 @@ function drawSketch(sk,fs,sel,x){x=x||{};
  for(const p of sk.pieces){const n=p.pts.length,cn=centroid(p.pts);
   for(let i=0;i<n;i++){const a=p.pts[i],b=p.pts[(i+1)%n],t=p.edges[i]||'plain',E=EDGE[t]||EDGE.plain;
    if(t==='plain')h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#64748b" stroke-width="${p.id===sel?8:6}" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+   if(x.selEdge&&x.selEdge.id===p.id&&x.selEdge.i===i)h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fde047" stroke-opacity=".85" stroke-width="16" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
    h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${E.c}" stroke-width="${p.id===sel?6:4}" stroke-linecap="round" vector-effect="non-scaling-stroke" ${t==='wall'?'stroke-dasharray="7 5"':''} pointer-events="none"/>`;
    h+=`<line data-k="edge" data-id="${p.id}" data-i="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" style="cursor:pointer"/>`;
    const L=dist(a,b);if(L>=fs*2){let mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;if(nx*(mx-cn[0])+ny*(my-cn[1])<0){nx=-nx;ny=-ny}
@@ -403,6 +404,7 @@ function Sketcher(host,sk,o){
     if(!o.ro&&st.tool==='edge')h+=`<span class="brk"></span><span class="small muted">Pick a type, then click edges:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${st.edge===k?'on':''}" style="--c:${e.c}" data-sa="edge" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='cut')h+=`<span class="brk"></span><span class="small muted">Pick a cutout, then click the drawing:</span>`+Object.entries(CUT).map(([k,e])=>`<button class="chip ${st.cut===k?'on':''}" style="--c:${e.c}" data-sa="cut" data-v="${k}">${e.n}</button>`).join('');
   if(!o.ro&&st.tool==='poly')h+=`<span class="brk"></span><label class="small"><input type="checkbox" data-sa="ortho" ${st.ortho?'checked':''}> Square corners</label><span class="small muted">Click each corner; click the first point (or Close) to finish.</span>`+(st.draft.length?`<button class="tb" data-sa="close">Close shape</button><button class="tb" data-sa="undo">Undo point</button><button class="tb" data-sa="cancel">Cancel</button>`:'');
+  if(!o.ro&&st.tool==='select'&&st.selEdge){const pc=sk.pieces.find(x=>x.id===st.selEdge.id),cur=pc&&(pc.edges[st.selEdge.i]||'plain');if(pc)h+=`<span class="brk"></span><span class="small"><b>Edge selected</b> — click it again to change color, or pick:</span>`+Object.entries(EDGE).map(([k,e])=>`<button class="chip ${cur===k?'on':''}" style="--c:${e.c}" data-sa="seted" data-v="${k}">${e.n}</button>`).join('')}
   if(!o.ro&&st.tool==='select')h+=`<span class="brk"></span><details class="drawing-help"><summary>Drawing help</summary><p class="small muted">Drag a piece to move it. Drag a corner dot to reshape it. Use arrow keys for small moves or Shift + arrow for one foot.</p></details>`;
   if(!o.ro&&st.tool==='seam')h+=`<span class="brk"></span><span class="small muted">Drag a straight line across a piece to add a seam — it divides the piece into two. (Horizontal or vertical.)</span>`;
   if(!o.ro&&st.tool==='rect')h+=`<span class="brk"></span><span class="small muted">Drag on the drawing to make a piece. Grid = 1 ft.</span>`;
@@ -433,7 +435,7 @@ function Sketcher(host,sk,o){
   $('defs',svg).innerHTML=`<pattern id="${gid}a" width="${m}" height="${m}" patternUnits="userSpaceOnUse"><path d="M${m} 0H0V${m}" fill="none" stroke="#ebe5d8" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern><pattern id="${gid}b" width="${M}" height="${M}" patternUnits="userSpaceOnUse"><path d="M${M} 0H0V${M}" fill="none" stroke="#cfc5b0" stroke-width="1" vector-effect="non-scaling-stroke"/></pattern>`;
   const gn=$('.gn',host);if(gn)gn.textContent=`Grid ${m}" · heavy ${M}" · snap ${fi(SNAP)}"`;
   let h=`<rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#${gid}a)"/><rect x="${v.x-3000}" y="${v.y-3000}" width="6000" height="6000" fill="url(#${gid}b)"/>`;
-  h+=drawSketch(sk,fs,st.sel);
+  h+=drawSketch(sk,fs,st.sel,{selEdge:st.selEdge});
   if(st.drag&&st.drag.kind==='seam'){const a=st.drag.a,b=st.drag.b;h+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#0891b2" stroke-width="4" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-fs*.6}" font-size="${fs}" text-anchor="middle" fill="#0e7490">${fi(dist(a,b))}"</text>`}
   if(st.drag&&st.drag.kind==='rect'){const a=st.drag.a,b=st.drag.b;h+=`<rect x="${Math.min(a[0],b[0])}" y="${Math.min(a[1],b[1])}" width="${Math.abs(a[0]-b[0])}" height="${Math.abs(a[1]-b[1])}" fill="#c2410c22" stroke="#c2410c" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2}" font-size="${fs}" text-anchor="middle" fill="#7c2d12">${fi(Math.abs(a[0]-b[0]))}" × ${fi(Math.abs(a[1]-b[1]))}"</text>`}
   if(st.draft.length){const d=st.draft,cur=st.cur&&ortho(st.cur);const pl=d.concat(cur?[cur]:[]);h+=`<polyline points="${pl.map(q=>q.join(',')).join(' ')}" fill="#c2410c18" stroke="#c2410c" stroke-width="3" vector-effect="non-scaling-stroke"/>`+d.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${fs*.45}" fill="${i?'#c2410c':'#16a34a'}"/>`).join('');
@@ -443,11 +445,13 @@ function Sketcher(host,sk,o){
  svg.addEventListener('pointerdown',e=>{
   const tgt=e.target.closest('[data-k]'),k=tgt&&tgt.dataset.k,id=tgt&&tgt.dataset.id,p=pt(e),sp=[snap(p[0]),snap(p[1])];svg.focus();
   if(o.ro&&st.tool!=='pan')return;
+  if(o.ro){st.sel=(k==='piece'||k==='edge')?id:null;st.selEdge=null;all()}
   if(st.tool==='pan'||e.button===1){st.drag={kind:'pan',sx:e.clientX,sy:e.clientY,v0:{...st.vb}};svg.setPointerCapture(e.pointerId);return}
   if(st.tool==='select'){
+   if(k!=='edge')st.selEdge=null;
    if(k==='vtx'){st.drag={kind:'vtx',id,i:+tgt.dataset.i}}
    else if(k==='cut'){st.sel=id;const c=sk.cutouts.find(c=>c.id===id);st.drag={kind:'cut',id,s:sp,o:{x:c.x,y:c.y}};all()}
-   else if(k==='piece'||k==='edge'){st.sel=id;const pc=selP(),b=bbox(pc.pts);st.drag={kind:'piece',id,s:sp,o:pc.pts.map(q=>[...q]),cs:sk.cutouts.filter(c=>c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h).map(c=>({id:c.id,x:c.x,y:c.y}))};all()}
+   else if(k==='piece'||k==='edge'){st.sel=id;const pc=selP(),b=bbox(pc.pts);st.drag={kind:'piece',edge:k==='edge'?+tgt.dataset.i:null,id,s:sp,o:pc.pts.map(q=>[...q]),cs:sk.cutouts.filter(c=>c.x+c.w/2>=b.x&&c.x+c.w/2<=b.x+b.w&&c.y+c.h/2>=b.y&&c.y+c.h/2<=b.y+b.h).map(c=>({id:c.id,x:c.x,y:c.y}))};all()}
    else{st.sel=null;all();st.drag={kind:'pan',sx:e.clientX,sy:e.clientY,v0:{...st.vb}}}
    svg.setPointerCapture(e.pointerId)}
   else if(st.tool==='rect'){st.drag={kind:'rect',a:sp,b:sp};svg.setPointerCapture(e.pointerId)}
@@ -474,8 +478,11 @@ function Sketcher(host,sk,o){
  const up=()=>{const d=st.drag;st.drag=null;if(!d)return;
   if(d.kind==='rect'){const w=Math.abs(d.a[0]-d.b[0]),h=Math.abs(d.a[1]-d.b[1]);if(w>=.5&&h>=.5){const pc=newRect(sk,Math.min(d.a[0],d.b[0]),Math.min(d.a[1],d.b[1]),w,h);sk.pieces.push(pc);st.sel=pc.id;st.tool='select';changed()}all()}
   else if(d.kind==='seam'){const m=seamSplit(sk,d);if(m)toast(m);else{st.sel=null;changed();toast('Seam added — piece divided in two')}all()}
+  else if(d.kind==='piece'&&d.edge!=null&&!d.moved){const pc=sk.pieces.find(x=>x.id===d.id);if(!pc){all();return}if(o.ro)return;const se=st.selEdge;
+   if(se&&se.id===d.id&&se.i===d.edge){const ks=Object.keys(EDGE),cur=pc.edges[d.edge]||'plain';pc.edges[d.edge]=ks[(ks.indexOf(cur)+1)%ks.length];changed()}else st.selEdge={id:d.id,i:d.edge};all()}
   else if(d.moved){changed();all()}};
  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ svg.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY<0?.87:1/.87,v=st.vb,q=pt(e),w=Math.max(12,Math.min(4000,v.w*f)),k=w/v.w;st.vb={x:q[0]-(q[0]-v.x)*k,y:q[1]-(q[1]-v.y)*k,w,h:v.h*k};draw()},{passive:false});
  svg.addEventListener('dblclick',()=>{if(st.tool==='poly')closeDraft()});
  svg.addEventListener('keydown',e=>{if(o.ro)return;
   if(e.key.startsWith('Arrow')&&st.sel){const d=e.shiftKey?12:SNAP,dx=e.key==='ArrowLeft'?-d:e.key==='ArrowRight'?d:0,dy=e.key==='ArrowUp'?-d:e.key==='ArrowDown'?d:0,pc=selP(),cu=selC();if(pc)movePiece(pc,dx,dy);else if(cu){cu.x+=dx;cu.y+=dy}changed();all();e.preventDefault();return}if(e.key==='Delete'||e.key==='Backspace'){if(st.draft.length){st.draft.pop();all()}else act('del')}else if(e.key==='Enter'&&st.draft.length)closeDraft();else if(e.key==='Escape'){st.draft=[];st.drag=null;all()}});
@@ -484,6 +491,7 @@ function Sketcher(host,sk,o){
  function act(a,el){
   const p=selP(),c=selC();
   if(a==='tool'){st.tool=el.dataset.v;st.draft=[];all()}else if(a==='edge'){st.edge=el.dataset.v;all()}else if(a==='cut'){st.cut=el.dataset.v;all()}
+  else if(a==='seted'){const pc=sk.pieces.find(x=>x.id===(st.selEdge||{}).id);if(pc){pc.edges[st.selEdge.i]=el.dataset.v;changed();all()}}
   else if(a==='zin')zoom(.75);else if(a==='zout')zoom(1.33);else if(a==='fit'){fit();draw()}
   else if(a==='ortho')st.ortho=el.checked;else if(a==='close')closeDraft();else if(a==='undo'){st.draft.pop();all()}else if(a==='cancel'){st.draft=[];all()}
   else if(a==='del'){if(p)sk.pieces=sk.pieces.filter(x=>x!==p);else if(c)sk.cutouts=sk.cutouts.filter(x=>x!==c);else return;sk.pieces.length;st.sel=null;changed();all()}
