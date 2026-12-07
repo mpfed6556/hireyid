@@ -86,6 +86,135 @@ pre.msg{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);bor
 .lbl{border:2px solid #000;border-radius:6px;padding:8px;break-inside:avoid;background:#fff}.lbl .lh{display:flex;justify-content:space-between;align-items:center}.lbl .num{font-size:34px;font-weight:900}
 .lbl svg{width:100%;height:120px;background:#fafafa;border:1px solid #ddd;margin:4px 0}
 @media print{body>*:not(#print){display:none!important}#print .noprint{display:none}#print{position:static;padding:0}}
+
+/* Slabstone workspace */
+:root {
+  --ink: #172d2b;
+  --mut: #536760;
+  --bg: #eef2ef;
+  --card: #fff;
+  --line: #d9e2dc;
+  --acc: #14685b;
+  --acc2: #0e5147;
+}
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+#app > header {
+  background: linear-gradient(115deg, #173c36, #112b28);
+  box-shadow: 0 1px 0 #12312d;
+  padding: 12px 22px;
+}
+.brand { font-size: 17px; letter-spacing: .15em; }
+.brand small { color: #c2d7cf; font-size: 12px; letter-spacing: .02em; }
+#app > header label { color: #d6e5df; }
+#app > header select { background: #234640; border-color: #68847b; }
+.shell { grid-template-columns: 222px minmax(0, 1fr); }
+.shell.split { grid-template-columns: 222px clamp(280px, 23vw, 360px) minmax(0, 1fr); }
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: #fbfcfb;
+  padding: 18px 12px;
+}
+.nav-group { display: grid; gap: 4px; }
+.nav-heading {
+  margin: 0 0 4px 10px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 42px;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+.tile .ic { font-size: 15px; width: 21px; flex: none; text-align: center; }
+.tile:hover { background: #edf3ef; border-color: transparent; }
+.tile.on { background: #dceee6; color: #10483c; border-color: #bad9cb; }
+.tile .ct {
+  position: static;
+  flex: none;
+  margin-left: auto;
+  background: #deece5;
+  color: #184e42;
+  text-align: center;
+  font-size: 11px;
+  line-height: 19px;
+}
+.tile.on .ct { background: #c9e2d5; }
+.pane { padding: clamp(16px, 1.55vw, 26px); }
+.pane.list { background: #f7f9f7; }
+.pane.detail { background: var(--bg); }
+h1 { font-size: clamp(23px, 2vw, 30px); letter-spacing: -.035em; line-height: 1.18; }
+h2 { letter-spacing: -.015em; }
+.sub { margin-top: 4px; }
+.card, .kpi { border-radius: 14px; box-shadow: 0 2px 7px #12382d08; }
+.card, .item { overflow-wrap: anywhere; }
+.item { padding: 12px; }
+.item:hover { background: #f4faf6; }
+.item.sel { background: #e7f3eb; border-color: #76ad97; box-shadow: inset 3px 0 #247761; }
+.btn, .skbar .tb, input, select, textarea { border-color: #cbd9d1; }
+.btn, .skbar .tb { min-height: 36px; }
+.btn { white-space: normal; }
+.btn.sm { min-height: 31px; }
+.btn:hover, .skbar .tb:hover { background: #edf4ef; }
+.btn.pri, .btn.ok { color: #fff; }
+.btn.pri:hover, .btn.ok:hover { background: var(--acc2); }
+.btn.pri { box-shadow: 0 2px 5px #10483c24; }
+label.f { font-size: 13px; }
+.tabs { gap: 5px; margin-top: 8px; }
+.tabs button { min-height: 30px; padding: 4px 9px; font-size: 12px; color: var(--ink); }
+.tabs button.on, .skbar .tb.on { background: var(--acc2); color: #fff; border-color: var(--acc2); }
+.skbar { background: #f0f5f1; padding: 9px; }
+.skbar .tb { padding: 5px 9px; }
+.mh { background: #f3f7f4; }
+:where(button, a, input, select, textarea):focus-visible { outline: 2px solid #13806b; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .side { flex-direction: row; gap: 14px; padding: 9px 12px; }
+  .nav-group { display: flex; align-items: center; flex: none; }
+  .nav-heading { margin: 0 3px 0 0; }
+  .tile { min-width: auto; white-space: nowrap; }
+  .pane { padding: 14px; }
+}
+@media (max-width: 480px) {
+  #app > header { gap: 8px; padding: 8px 12px; }
+  #app > header nav:empty { display: none; }
+  #app > header select { max-width: 180px; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+.app4 .dept { background: #173b35; color: #eef7f2; }
+.app4 .dept .dh { color: #c3d9cf; }
+.app4 .drole { min-height: 38px; }
+.app4 .drole:hover { background: #275248; }
+.app4 .drole.on { background: #d6ece2; color: #143e34; }
+.app4 .drole .ct { background: #e2f3eb; color: #174c3e; }
+@media (min-width: 1121px) and (max-width: 1350px) {
+  .shell { grid-template-columns: 184px minmax(0, 1fr); }
+  .shell.split { grid-template-columns: 184px 250px minmax(0, 1fr); }
+}
+@media (max-width: 1120px) {
+  #app .app4 { display: block; }
+  .app4 .dept { height: auto; display: flex; flex-direction: row; overflow-x: auto; }
+  .app4 .dept .dh { flex: none; align-self: center; }
+  .app4 .drole { flex: none; white-space: nowrap; }
+  .shell, .shell.split { display: block; height: auto; }
+  .side { flex-direction: row; gap: 14px; padding: 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .nav-group { display: flex; align-items: center; flex: none; }
+  .nav-heading { margin: 0 3px 0 0; }
+  .tile { min-width: auto; white-space: nowrap; }
+  .pane { overflow: visible; }
+  .shell.has-detail .pane.list, .shell.split:not(.has-detail) .pane.detail { display: none; }
+}
 </style>
 </head>
 <body>
@@ -352,7 +481,17 @@ function render(){
  if(!role().nav.includes(U.page)){U.page=role().nav[0];U.id=null}
  const P=U.page,old={};document.querySelectorAll('.pane').forEach(e=>old[e.className.split(' ').pop()]=e.scrollTop);
  const SPLIT={quotes:[pgQuotes,pgQuote],tpl:[pgTplList,pgTplJob],prog:[pgProgList,pgProgJob],cut:[pgCutList,pgCutJob],pol:[pgPolList,pgPolJob],inst:[pgInstList,pgInstJob]}[P];
- const cn=tileCounts(),side=`<aside class="side">${role().nav.map(n=>`<button class="tile ${P===n?'on':''}" data-act="nav" data-p="${n}"><span class="ic">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</aside>`;
+ const cn=tileCounts();
+ const groups=[
+  ['Overview',['tasks','dsales','dshop','sched']],
+  ['Job stages',['quotes','tpl','prog','cut','pol','inst']],
+  ['Operations',['pay','inv','issues','rout','van']]
+ ];
+ const side=`<aside class="side" aria-label="Shop navigation">${groups.map(([label,stations])=>{
+  const visible=stations.filter(n=>role().nav.includes(n));
+  if(!visible.length)return '';
+  return `<section class="nav-group" aria-label="${label}"><h2 class="nav-heading">${label}</h2>${visible.map(n=>`<button class="tile ${P===n?'on':''}" aria-current="${P===n?'page':'false'}" data-act="nav" data-p="${n}"><span class="ic" aria-hidden="true">${ICON[n]}</span><span>${NAV[n]}</span>${cn[n]?`<i class="ct">${cn[n]}</i>`:''}</button>`).join('')}</section>`;
+ }).join('')}</aside>`;
  let body;
  if(SPLIT){let det='';if(U.id){det=SPLIT[1]();if(!U.id)det='';else if(P!=='quotes'&&getJob(U.id))det=projectBar(getJob(U.id),P)+det}const list=SPLIT[0]();
   body=`<div class="shell split ${U.id?'has-detail':''}">${side}<section class="pane list">${list}</section><section class="pane detail">${det||placeholder}</section></div>`}
@@ -389,7 +528,7 @@ const qTotal=q=>q.lines.reduce((a,l)=>a+num(l.qty)*num(l.price),0);
 function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all';
  const shown=qs.filter(q=>f==='all'||q.status===f);
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'}</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
  ${shown.length?shown.map(q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}</b><div class="small muted">${esc(q.customer.name||'')} ${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`).join(''):`<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>`}`;
 }
@@ -404,7 +543,7 @@ function pgQuote(){
  const slabRows=q.slabs.map(id=>{const s=slabOf(id);return s?`<div class="item" style="cursor:default"><div><b>${esc(s.id)} · ${esc(s.mat)}</b> <span class="muted small">${esc(s.type)} · ${s.w}×${s.h} · ${esc(s.th)}</span><div>${steps(s.status)}</div>${orderLine(s)}</div><div class="row">${orderBtns(s,ro)}${ro?'':`<button class="btn sm danger" data-act="rmSlab" data-id="${id}">Remove</button>`}</div></div>`:''}).join('');
  return `<div class="row sb"><div><button class="btn sm" data-act="nav" data-p="quotes">← All quotes</button></div><div class="row"><span class="badge b-${q.status}">${QSTAT[q.status]}</span><span class="muted small">Owner: ${esc(ownerName(q.owner))}</span></div></div>
  <div class="row sb" style="margin:10px 0"><div><h1>Quote #${q.num}</h1></div>
- <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">⇄ Send to another salesman</button><button class="btn pri" data-act="completeQ">✔ Mark complete → Templating</button>`}</div></div>
+ <div class="row">${ro?`<span class="muted">This quote is now a job.</span>`:`<button class="btn" data-act="sendQuote">✉ Send quote</button><button class="btn" data-act="depositReq">💵 Request deposit</button>${q.status==='deposit_requested'?'<button class="btn ok" data-act="depositRecv">Deposit received</button>':''}<button class="btn" data-act="transferQ">Transfer quote</button><button class="btn pri" data-act="completeQ">Send to templating</button>`}</div></div>
  ${areasBar(q,ro)}<div class="card"><div class="row sb"><h2>Sketch</h2><div class="muted small">Total: <b data-live="area"></b> sq ft</div></div><div data-sketch="q"></div></div>
 
  ${(U.qc||(!q.customer.address&&!q.customer.name))?`<div class="card"><h2>Address & contact</h2><div class="grid">
@@ -974,7 +1113,7 @@ function pgQuotes(){
  const qs=visibleQuotes().slice().sort((a,b)=>b.updated-a.updated),f=U.qf||'all',shown=qs.filter(q=>f==='all'||q.status===f);
  const groups=[];shown.forEach(q=>{let g=groups.find(x=>x.pid===qpid(q));if(!g){g={pid:qpid(q),qs:[]};groups.push(g)}g.qs.push(q)});
  const row=q=>`<div class="item" data-act="openQuote" data-id="${q.id}"><div><b>#${q.num} · ${esc(q.customer.address||q.customer.name||'(no address yet)')}${areaOf(q)!=='Main area'?' — '+esc(areaOf(q)):''}</b><div class="small muted">${esc(q.customer.name||'')}${seeAll()?' · '+ownerName(q.owner):''} · updated ${dt(q.updated)}</div></div><div class="row"><b>${money(qTotal(q))}</b><span class="badge b-${q.status}">${QSTAT[q.status]}</span></div></div>`;
- return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All salesmen':'Only your quotes are shown here'} · Station 1 · grouped by address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
+ return `<div class="row sb"><div><h1>Quotes</h1><p class="sub">${seeAll()?'All sales quotes':'Your quotes'} · By job address</p></div><div class="row"><button class="btn" data-act="sampleQuote">Load sample quote</button><button class="btn pri" data-act="newQuote">＋ New quote</button></div></div>
  <div class="tabs">${['all',...Object.keys(QSTAT)].map(k=>`<button class="${f===k?'on':''}" data-act="qfilter" data-k="${k}">${k==='all'?'All':QSTAT[k]} (${k==='all'?qs.length:qs.filter(q=>q.status===k).length})</button>`).join('')}</div>
  ${groups.length?groups.map(g=>g.qs.length>1?`<div class="card" style="padding:10px"><div class="row sb" style="margin-bottom:6px"><b>📍 ${esc(g.qs[0].customer.address||g.qs[0].customer.name)} <span class="muted small">· ${g.qs.length} areas</span></b><b>${money(g.qs.reduce((a,x)=>a+qTotal(x),0))}</b></div>${g.qs.sort((a,b)=>a.num-b.num).map(row).join('')}</div>`:row(g.qs[0])).join(''):'<div class="card muted">No quotes here yet. Click “New quote” to start one.</div>'}`}
 Object.assign(A,{addArea:()=>{const q=getQuote(U.id),n=newQuote();n.owner=q.owner;n.pid=qpid(q);q.pid=qpid(q);n.customer=JSON.parse(JSON.stringify(q.customer));n.area='New area';n.log=[{t:Date.now(),x:'Area added to project (from #'+q.num+')'}];save();go('quotes',n.id)}});
